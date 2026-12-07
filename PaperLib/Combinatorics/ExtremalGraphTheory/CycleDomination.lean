@@ -1,12 +1,12 @@
 module
 
 public import PaperLib.Combinatorics.ExtremalGraphTheory.ExtendedCycle
-public import PaperLib.Meta.Megatheorem
 public import Mathlib.Basic.Real.Basic
 public import TauCeti.Combinatorics.SimpleGraph.Connectivity.VertexConnectivity
 
 import PaperLib.Combinatorics.SimpleGraph.Hamiltonian
 import PaperLib.Combinatorics.ExtremalGraphTheory.ComponentCycleGap
+import PaperLib.Combinatorics.ExtremalGraphTheory.CycleDominationDischarge
 import PaperLib.Combinatorics.ExtremalGraphTheory.CycleGap
 import PaperLib.Combinatorics.ExtremalGraphTheory.CycleGluing
 import PaperLib.Combinatorics.ExtremalGraphTheory.DiracLongCycle
@@ -17,47 +17,19 @@ import TauCeti.Combinatorics.SimpleGraph.Connectivity.Menger
 /-!
 # Generalized Cycle Domination and Nikoghosyan's Theorems
 
-This module develops the relationship between vertex connectivity, minimum degree, and generalized
-$\mathrm{CD}_\lambda$-cycle domination for finite simple graphs:
+This module proves Nikoghosyan's generalized $\mathrm{CD}_\lambda$-cycle domination theorems
+(*Discrete Mathematics* 309, 2009, 1925–1930) for finite simple graphs under standard Lean axioms:
 
-1. **Connectivity, minimum degree, and degree-bound duality**: `IsVertexConnected.le_minDegree`
-   (Whitney's inequality combined with `IsEdgeConnected.le_degree`), `minDegree_add_two_div_le_iff`,
-   and the exact duality equivalence `minDegree_duality_iff` under $\mu = \delta - \lambda + 1$.
-2. **Unconditional $\lambda = 1$ base cases and sharpness witnesses (under standard Lean axioms)**:
-   Dirac's theorem establishes the $\lambda = 1$ cases of both Nikoghosyan theorems; explicit small
-   witnesses (`Fin 7` two $K_4$'s sharing a cut-vertex, `Fin 8` universal $K_2$ joined to three
-   disjoint $K_2$'s, and $K_4$ on `Fin 4`) prove necessity of $\kappa \ge 2$, the $\delta$ lower
-   bound, and the $\overline{c} \ge \lambda - 1$ hypothesis.
-3. **Nikoghosyan's 2009 theorems (`megatheorem` Theorem 2 and derived Theorem 1)**:
-   formalizes Theorem 2 of Nikoghosyan (*Discrete Mathematics* 309, 2009, 1925–1930) as a
-   `megatheorem` on canonical `SimpleGraph.ExtCycle` and `SimpleGraph.IsVertexConnected` carriers,
-   and derives Theorem 1 (`ExtCycle.IsLongest.extCircumference_delete_le_of_isVertexConnected`) as
-   a `@[megatheorem_corollary]` theorem by combining Theorem 2 with the unconditional Claim (II)
-   component-circumference bound (`ExtCycle.IsLongest.component_circumference_bound`), together
-   with `SimpleGraph.ExtCycle.IsCDCycle` and `SimpleGraph.vertexConnectivity` corollaries.
-
-## Main declarations
-
-* `PaperLib.SimpleGraph.IsVertexConnected.le_minDegree`: `λ`-vertex-connectivity (`1 ≤ λ`) forces
-  `λ ≤ G.minDegree`.
-* `PaperLib.SimpleGraph.minDegree_add_two_div_le_iff`, `PaperLib.SimpleGraph.minDegree_duality_iff`:
-  integer/real characterization and duality symmetry of `(n + 2) / (λ + 1) + λ - 2 ≤ δ`.
-* `PaperLib.SimpleGraph.ExtCycle.IsLongest.extCircumference_delete_eq_zero_of_isVertexConnected_one`
-  and `PaperLib.SimpleGraph.ExtCycle.IsLongest.minDegree_add_one_le_order_of_one`: $\lambda = 1$
-  base cases under standard Lean axioms.
-* `PaperLib.SimpleGraph.not_forall_extCircumference_delete_le_without_two_connected`,
-  `PaperLib.SimpleGraph.not_forall_reverse_bound_without_two_connected`,
-  `PaperLib.SimpleGraph.not_forall_extCircumference_delete_le_without_minDegree_bound`,
-  `PaperLib.SimpleGraph.not_forall_reverse_bound_without_cbar_bound`: hypothesis-sharpness
-  counterexamples under standard Lean axioms.
-* `PaperLib.SimpleGraph.ExtCycle.IsLongest.mul_le_order_of_isVertexConnected`: Nikoghosyan (2009)
-  Theorem 2 (`megatheorem` declaration).
-* `PaperLib.SimpleGraph.ExtCycle.IsLongest.extCircumference_delete_le_of_isVertexConnected`,
-  `PaperLib.SimpleGraph.ExtCycle.IsLongest.isCDCycle_of_isVertexConnected`,
-  `PaperLib.SimpleGraph.ExtCycle.IsLongest.extCircumference_delete_le_of_le_vertexConnectivity`,
-  `PaperLib.SimpleGraph.ExtCycle.IsLongest.mul_le_order_of_le_vertexConnectivity`,
-  `PaperLib.SimpleGraph.mul_minDegree_sub_add_two_le_extCircumference_of_isVertexConnected`:
-  Nikoghosyan (2009) Theorem 1 and `@[megatheorem_corollary]` formulations.
+1. **Connectivity, minimum degree, and degree-bound duality**: `IsVertexConnected.le_minDegree`,
+   `minDegree_add_two_div_le_iff`, and `minDegree_duality_iff` under $\mu = \delta - \lambda + 1$.
+2. **Base cases and sharpness witnesses**: Dirac's $\lambda = 1$ cases and explicit counterexamples
+   (`Fin 7`, `Fin 8`, `Fin 4`) proving necessity of $\kappa \ge 2$, the $\delta$ lower bound, and
+   $\overline{c} \ge \lambda - 1$.
+3. **Nikoghosyan (2009) Theorems 1 and 2**: proves Theorem 2
+   (`ExtCycle.IsLongest.mul_le_order_of_isVertexConnected`) by strong induction on $\lambda$
+   combining the unconditional regimes with `ExtCycle.IsLongest.mul_le_order_of_main_regime`, and
+   derives Theorem 1 (`ExtCycle.IsLongest.extCircumference_delete_le_of_isVertexConnected`),
+   `ExtCycle.IsLongest.isCDCycle_of_isVertexConnected`, and `vertexConnectivity` corollaries.
 -/
 
 public section
@@ -1353,9 +1325,9 @@ theorem ExtCycle.IsLongest.mul_le_order_of_duality
 
 end UnconditionalRegimes
 
-/-! ### 5. Nikoghosyan's 2009 theorems (`megatheorem`) and corollaries -/
+/-! ### 5. Nikoghosyan's 2009 theorems and corollaries -/
 
-section NikoghosyanMegatheorems
+section NikoghosyanTheorems
 
 universe u
 
@@ -1366,17 +1338,52 @@ $|C| \ge \lambda(\delta(G) - \lambda + 2)$.
 
 *Citation*: Zh. G. Nikoghosyan, *Dirac-type generalizations concerning large cycles in graphs*,
 Discrete Mathematics **309** (2009), 1925–1930, Theorem 2. -/
-megatheorem ExtCycle.IsLongest.mul_le_order_of_isVertexConnected
+theorem ExtCycle.IsLongest.mul_le_order_of_isVertexConnected
     {V : Type u} [Fintype V] {G : SimpleGraph V} [DecidableRel G.Adj]
     {lam : ℕ} (hlam : 1 ≤ lam) (hlam_le : lam ≤ G.minDegree)
     (hconn : G.IsVertexConnected lam)
     {C : G.ExtCycle} (hC : C.IsLongest)
     (hcbar : lam - 1 ≤ (G.induce C.vertsᶜ).extCircumference) :
-    lam * (G.minDegree - lam + 2) ≤ C.order
+    lam * (G.minDegree - lam + 2) ≤ C.order := by
+  classical
+  induction lam using Nat.strongRecOn generalizing C with
+  | ind lam ih =>
+    by_cases h1 : lam = 1
+    · subst h1; exact ExtCycle.IsLongest.minDegree_add_one_le_order_of_one hlam_le hC
+    by_cases h2 : lam = 2
+    · subst h2
+      rw [Nat.sub_add_cancel hlam_le]
+      exact ExtCycle.IsLongest.mul_le_order_of_isVertexConnected_two hlam_le hconn hC hcbar
+    by_cases ht_le : (G.induce C.vertsᶜ).extCircumference ≤ G.minDegree - lam + 1
+    · exact ExtCycle.IsLongest.mul_le_order_of_extCircumference_le_sub hlam hlam_le hC hcbar ht_le
+    by_cases hdual : G.minDegree - lam + 2 < lam
+    · exact ExtCycle.IsLongest.mul_le_order_of_duality hlam_le hconn hdual (by omega)
+        (fun mu _ hmu_lt hmu_le hconn_mu hmu_t ↦
+          ih mu hmu_lt (by omega) hmu_le hconn_mu hC hmu_t)
+    by_cases h2q : 2 * (G.minDegree - lam) ≤ (G.induce C.vertsᶜ).extCircumference + 1
+    · exact ExtCycle.IsLongest.mul_le_order_of_two_mul_sub_le_extCircumference
+        (by omega) hlam_le hconn hC (by omega) h2q
+    exact ExtCycle.IsLongest.mul_le_order_of_main_regime (by omega) hlam_le hC
+      (by omega) (by omega) (by omega) (by omega)
+      (fun S hS_disj hS_card hS_2conn c₀ hS_deg ↦
+        ExtCycle.IsLongest.mul_le_order_of_exists_block_except_one_ge_sub
+          (by omega) hlam_le (by omega) hconn hC (by omega) S hS_disj hS_card hS_2conn c₀ hS_deg)
+      (fun {v₀} {c} hc hcmax A hA_card hA_disj hA_path ↦ by
+        have hlam_c : lam ≤ c.length := by
+          have hdirac : G.minDegree + 1 ≤ C.order := by
+            rw [C.isLongest_iff.mp hC]
+            exact G.minDegree_add_one_le_extCircumference_of_one_le (by omega)
+          cases C with
+          | vertex _ => simp at hdirac; omega
+          | edge _ => simp at hdirac; omega
+          | cycle c0 hc0 =>
+            have hle := hcmax _ c0 hc0
+            simp only [ExtCycle.order_cycle] at hdirac; omega
+        exact mul_le_length_of_exists_path_block hc hcmax (by omega) hconn hlam_c A hA_card
+          (fun x hx hxc ↦ hA_disj x hx hxc) hA_path)
 
 /-- Numerical vertex-connectivity (`(lam : ℕ∞) ≤ G.vertexConnectivity`) form of Nikoghosyan's
 Theorem 2. -/
-@[megatheorem_corollary]
 theorem ExtCycle.IsLongest.mul_le_order_of_le_vertexConnectivity
     {V : Type u} [Fintype V] {G : SimpleGraph V} [DecidableRel G.Adj]
     {lam : ℕ} (hlam : 1 ≤ lam) (hlam_le : lam ≤ G.minDegree)
@@ -1389,7 +1396,6 @@ theorem ExtCycle.IsLongest.mul_le_order_of_le_vertexConnectivity
   exact ExtCycle.IsLongest.mul_le_order_of_isVertexConnected hlam hlam_le hconn hC hcbar
 
 /-- Extended-circumference formulation of Nikoghosyan's Theorem 2. -/
-@[megatheorem_corollary]
 theorem mul_minDegree_sub_add_two_le_extCircumference_of_isVertexConnected
     {V : Type u} [Fintype V] {G : SimpleGraph V} [DecidableRel G.Adj]
     {lam : ℕ} (hlam : 1 ≤ lam) (hlam_le : lam ≤ G.minDegree)
@@ -1410,7 +1416,6 @@ unconditional component-circumference lower bound (`component_circumference_boun
 
 *Citation*: Zh. G. Nikoghosyan, *Dirac-type generalizations concerning large cycles in graphs*,
 Discrete Mathematics **309** (2009), 1925–1930, Theorem 1. -/
-@[megatheorem_corollary]
 theorem ExtCycle.IsLongest.extCircumference_delete_le_of_isVertexConnected
     {V : Type u} [Fintype V] {G : SimpleGraph V} [DecidableRel G.Adj]
     {lam : ℕ} (hlam : 1 ≤ lam) (hlam_le : lam ≤ G.minDegree)
@@ -1461,7 +1466,6 @@ theorem ExtCycle.IsLongest.extCircumference_delete_le_of_isVertexConnected
 
 /-- Under the hypotheses of Nikoghosyan's Theorem 1, every longest extended cycle `C` is a
 $\mathrm{CD}_\lambda$-cycle. -/
-@[megatheorem_corollary]
 theorem ExtCycle.IsLongest.isCDCycle_of_isVertexConnected
     {V : Type u} [Fintype V] {G : SimpleGraph V} [DecidableRel G.Adj]
     {lam : ℕ} (hlam : 1 ≤ lam) (hlam_le : lam ≤ G.minDegree)
@@ -1474,7 +1478,6 @@ theorem ExtCycle.IsLongest.isCDCycle_of_isVertexConnected
 
 /-- Numerical vertex-connectivity (`(lam : ℕ∞) ≤ G.vertexConnectivity`) form of Nikoghosyan's
 Theorem 1. -/
-@[megatheorem_corollary]
 theorem ExtCycle.IsLongest.extCircumference_delete_le_of_le_vertexConnectivity
     {V : Type u} [Fintype V] {G : SimpleGraph V} [DecidableRel G.Adj]
     {lam : ℕ} (hlam : 1 ≤ lam) (hlam_le : lam ≤ G.minDegree)
@@ -1486,6 +1489,6 @@ theorem ExtCycle.IsLongest.extCircumference_delete_le_of_le_vertexConnectivity
   have hconn : G.IsVertexConnected lam := (isVertexConnected_iff_le_vertexConnectivity lam).mpr hκ
   exact ExtCycle.IsLongest.extCircumference_delete_le_of_isVertexConnected hlam hlam_le hconn hδ hC
 
-end NikoghosyanMegatheorems
+end NikoghosyanTheorems
 
 end PaperLib.SimpleGraph

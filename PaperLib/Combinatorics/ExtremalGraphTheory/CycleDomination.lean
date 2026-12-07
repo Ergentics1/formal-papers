@@ -8,6 +8,7 @@ public import TauCeti.Combinatorics.SimpleGraph.Connectivity.VertexConnectivity
 import PaperLib.Combinatorics.SimpleGraph.Hamiltonian
 import PaperLib.Combinatorics.ExtremalGraphTheory.ComponentCycleGap
 import PaperLib.Combinatorics.ExtremalGraphTheory.CycleGap
+import PaperLib.Combinatorics.ExtremalGraphTheory.CycleGluing
 import PaperLib.Combinatorics.ExtremalGraphTheory.DiracLongCycle
 import Mathlib.Data.Finset.Sort
 import Mathlib.Tactic.Linarith
@@ -799,6 +800,273 @@ private lemma exists_prefix_adj_end_of_isPath {V : Type u} {G : SimpleGraph V}
         exact List.mem_cons_of_mem b hz
       rwa [Walk.support_reverse, List.mem_reverse] at hz'
 
+/-- **Set-to-Set Menger path-block lower bound**: if `c` is a longest simple cycle of length at
+least `lam ≥ 2` in a `lam`-vertex-connected finite graph `G`, and `AD ⊆ c.supportᶜ` has cardinality
+at least `lam` with every pair of distinct vertices connected by a simple path inside `AD` of length
+at least `q`, then `lam * (q + 2) ≤ c.length`. -/
+private theorem mul_le_length_of_exists_path_block
+    {V : Type u} [Finite V] {G : SimpleGraph V}
+    {v₀ : V} {c : G.Walk v₀ v₀} (hc : c.IsCycle)
+    (hc_max : ∀ (w : V) (c' : G.Walk w w), c'.IsCycle → c'.length ≤ c.length)
+    {lam q : ℕ} (hlam : 2 ≤ lam) (hconn : G.IsVertexConnected lam)
+    (hlam_c : lam ≤ c.length)
+    (AD : Finset V) (hAD_card : lam ≤ AD.card) (hAD_disj : ∀ x ∈ AD, x ∉ c.support)
+    (hAD_path : ∀ x ∈ AD, ∀ y ∈ AD, x ≠ y →
+      ∃ Q : G.Walk x y, Q.IsPath ∧ q ≤ Q.length ∧ ∀ z ∈ Q.support, z ∈ AD) :
+    lam * (q + 2) ≤ c.length := by
+  classical
+  let BC : Finset V := Finset.univ.image (cycleVert c)
+  have hBC_card : BC.card = c.length := by
+    rw [Finset.card_image_of_injective _ (cycleVert_injective hc), Finset.card_fin]
+  have hBC_mem : ∀ x : V, x ∈ BC ↔ x ∈ c.support := fun x ↦ by
+    constructor
+    · intro hx
+      obtain ⟨k, _, rfl⟩ := Finset.mem_image.mp hx
+      exact cycleVert_mem_support c k
+    · intro hx
+      obtain ⟨k, rfl⟩ := exists_cycleVert_eq hc hx
+      exact Finset.mem_image.mpr ⟨k, Finset.mem_univ _, rfl⟩
+  have hmenger_hyp : ∀ X : Finset V, #X < lam →
+      ∃ a ∈ AD, ∃ b ∈ BC, ∃ p : G.Walk a b, ∀ v ∈ p.support, v ∉ X := by
+    intro X hX
+    have hA_diff : (AD \ X).Nonempty := Finset.card_pos.mp (by
+      have := Finset.card_sdiff_add_card_inter AD X
+      have := Finset.card_le_card (Finset.inter_subset_right (s₁ := AD) (s₂ := X))
+      omega)
+    have hB_diff : (BC \ X).Nonempty := Finset.card_pos.mp (by
+      have := Finset.card_sdiff_add_card_inter BC X
+      have := Finset.card_le_card (Finset.inter_subset_right (s₁ := BC) (s₂ := X))
+      omega)
+    obtain ⟨a, ha⟩ := hA_diff
+    obtain ⟨b, hb⟩ := hB_diff
+    obtain ⟨haA, haX⟩ := Finset.mem_sdiff.mp ha
+    obtain ⟨hbB, hbX⟩ := Finset.mem_sdiff.mp hb
+    have hX_encard : (X : Set V).encard < lam := by
+      rw [Set.encard_coe_eq_coe_finsetCard]; exact_mod_cast hX
+    have hpre := (G.isVertexConnected_iff.mp hconn).2 hX_encard
+    obtain ⟨w⟩ := hpre ⟨a, haX⟩ ⟨b, hbX⟩
+    refine ⟨a, haA, b, hbB, w.map (Embedding.induce _).toHom, fun v hv ↦ ?_⟩
+    have hv' : v ∈ List.map (Embedding.induce (G := G) (X : Set V)ᶜ).toHom w.support := by
+      rwa [← Walk.support_map]
+    obtain ⟨y, _, rfl⟩ := List.mem_map.mp hv'
+    exact y.2
+  obtain ⟨a, b, P, haA, hbB, hPpath, hPint, hPdisj⟩ :=
+    (SimpleGraph.forall_exists_walk_iff_exists_paths AD BC lam).mp hmenger_hyp
+  have hidx_ex : ∀ i : Fin lam, ∃ k : Fin c.length, cycleVert c k = b i :=
+    fun i ↦ exists_cycleVert_eq hc ((hBC_mem (b i)).mp (hbB i))
+  choose idx hidx using hidx_ex
+  have hidx_inj : Function.Injective idx := by
+    intro i j hij
+    by_contra hne
+    have hbeq : b i = b j := by rw [← hidx i, ← hidx j, hij]
+    have hmemj : b i ∈ (P j).support := by rw [hbeq]; exact (P j).end_mem_support
+    exact List.disjoint_left.mp (hPdisj hne) (P i).end_mem_support hmemj
+  let Kset : Finset (Fin c.length) := Finset.univ.image idx
+  have hK_card : Kset.card = lam := by
+    rw [Finset.card_image_of_injective _ hidx_inj, Finset.card_fin]
+  let ks : List (Fin c.length) := Kset.sort (· ≤ ·)
+  have hks_len : ks.length = lam := by rw [Finset.length_sort, hK_card]
+  have hks_strict : ks.Pairwise (· < ·) :=
+    ((Finset.pairwise_sort Kset (· ≤ ·)).and (Finset.sort_nodup Kset (· ≤ ·))).imp
+      fun h ↦ lt_of_le_of_ne h.1 h.2
+  let kOrd : Fin lam → Fin c.length := fun r ↦ ks[r.val]'(by omega)
+  have hkOrd_strict : StrictMono kOrd := by
+    intro r₁ r₂ hr
+    exact List.pairwise_iff_getElem.mp hks_strict r₁.val r₂.val (by omega) (by omega) hr
+  have hkOrd_mem : ∀ r : Fin lam, ∃ i : Fin lam, idx i = kOrd r := by
+    intro r
+    have hmem : kOrd r ∈ Kset := (Finset.mem_sort (r := (· ≤ ·))).mp (List.getElem_mem _)
+    exact Finset.mem_image.mp hmem |> fun ⟨i, _, hi⟩ ↦ ⟨i, hi⟩
+  choose perm hperm using hkOrd_mem
+  have hperm_inj : Function.Injective perm := by
+    intro r₁ r₂ h
+    have heq : kOrd r₁ = kOrd r₂ := by rw [← hperm r₁, ← hperm r₂, h]
+    exact hkOrd_strict.injective heq
+  let nextR : Fin lam → Fin lam := fun r ↦ ⟨(r.val + 1) % lam, Nat.mod_lt _ (by omega)⟩
+  let gap : Fin lam → ℕ := fun r ↦
+    ((kOrd (nextR r)).val + c.length - (kOrd r).val) % c.length
+  have hgap_ge : ∀ r : Fin lam, q + 2 ≤ gap r := by
+    intro r
+    set i := perm r
+    set j := perm (nextR r)
+    have hr_ne : r ≠ nextR r := by
+      intro h
+      have hv : r.val = (r.val + 1) % lam := congrArg Fin.val h
+      by_cases hlast : r.val + 1 < lam
+      · rw [Nat.mod_eq_of_lt hlast] at hv; omega
+      · have : r.val + 1 = lam := by omega
+        rw [this, Nat.mod_self] at hv; omega
+    have hij : i ≠ j := fun h ↦ hr_ne (hperm_inj h)
+    have hab_i : a i ≠ b i := fun h ↦ hAD_disj (a i) (haA i) (h ▸ (hBC_mem _).mp (hbB i))
+    have hab_j : a j ≠ b j := fun h ↦ hAD_disj (a j) (haA j) (h ▸ (hBC_mem _).mp (hbB j))
+    obtain ⟨ui, hui_adj, Pi', hPi'_path, hbi_not, hPi'_sub⟩ :=
+      exists_prefix_adj_end_of_isPath (P i) (hPpath i) hab_i
+    obtain ⟨uj, huj_adj, Pj', hPj'_path, hbj_not, hPj'_sub⟩ :=
+      exists_prefix_adj_end_of_isPath (P j) (hPpath j) hab_j
+    have hai_ne_aj : a i ≠ a j := by
+      intro h
+      have hmemj : a i ∈ (P j).support := by rw [h]; exact (P j).start_mem_support
+      exact List.disjoint_left.mp (hPdisj hij) (P i).start_mem_support hmemj
+    obtain ⟨Q, hQpath, hQlen, hQsub⟩ := hAD_path (a i) (haA i) (a j) (haA j) hai_ne_aj
+    have hPi'_disj_AD : ∀ z ∈ Pi'.support, z ∈ AD → z = a i := by
+      intro z hz hzA
+      by_contra hne
+      have hzb : z ≠ b i := fun h ↦ hbi_not (h ▸ hz)
+      exact (hPint i z (hPi'_sub z hz) hne hzb).1 hzA
+    have hPj'_disj_AD : ∀ z ∈ Pj'.support, z ∈ AD → z = a j := by
+      intro z hz hzA
+      by_contra hne
+      have hzb : z ≠ b j := fun h ↦ hbj_not (h ▸ hz)
+      exact (hPint j z (hPj'_sub z hz) hne hzb).1 hzA
+    let R1 : G.Walk ui (a j) := Pi'.reverse.append Q
+    have hR1_path : R1.IsPath := by
+      rw [Walk.isPath_def, Walk.support_append, List.nodup_append]
+      refine ⟨hPi'_path.reverse.support_nodup, hQpath.support_nodup.tail,
+        fun z hzi w hqw hzw ↦ ?_⟩
+      subst hzw
+      rw [Walk.support_reverse, List.mem_reverse] at hzi
+      have hza : z = a i := hPi'_disj_AD z hzi (hQsub z (List.mem_of_mem_tail hqw))
+      have hQ_eq : Q.support = a i :: Q.support.tail := by
+        have h := (List.cons_head_tail (Walk.support_ne_nil Q)).symm
+        rwa [Walk.head_support] at h
+      have hnd := hQpath.support_nodup
+      rw [hQ_eq, List.nodup_cons] at hnd
+      exact hnd.1 (hza ▸ hqw)
+    let R : G.Walk ui uj := R1.append Pj'
+    have hR_path : R.IsPath := by
+      rw [Walk.isPath_def, Walk.support_append, List.nodup_append]
+      refine ⟨hR1_path.support_nodup, hPj'_path.support_nodup.tail,
+        fun z hz1 w hwj hzw ↦ ?_⟩
+      subst hzw
+      have hzj := List.mem_of_mem_tail hwj
+      rw [Walk.support_append, List.mem_append] at hz1
+      rcases hz1 with hzi | hzq
+      · rw [Walk.support_reverse, List.mem_reverse] at hzi
+        exact List.disjoint_left.mp (hPdisj hij) (hPi'_sub z hzi) (hPj'_sub z hzj)
+      · have hza : z = a j := hPj'_disj_AD z hzj (hQsub z (List.mem_of_mem_tail hzq))
+        have hPj_eq : Pj'.support = a j :: Pj'.support.tail := by
+          have h := (List.cons_head_tail (Walk.support_ne_nil Pj')).symm
+          rwa [Walk.head_support] at h
+        have hnd := hPj'_path.support_nodup
+        rw [hPj_eq, List.nodup_cons] at hnd
+        exact hnd.1 (hza ▸ hwj)
+    have hR_disj : ∀ z ∈ R.support, z ∉ c.support := by
+      intro z hz hzc
+      rw [Walk.support_append, List.mem_append] at hz
+      rcases hz with hz1 | hzj
+      · rw [Walk.support_append, List.mem_append] at hz1
+        rcases hz1 with hzi | hzq
+        · rw [Walk.support_reverse, List.mem_reverse] at hzi
+          have hzb : z ≠ b i := fun h ↦ hbi_not (h ▸ hzi)
+          by_cases hza : z = a i
+          · exact hAD_disj (a i) (haA i) (hza ▸ hzc)
+          · exact (hPint i z (hPi'_sub z hzi) hza hzb).2 ((hBC_mem z).mpr hzc)
+        · exact hAD_disj z (hQsub z (List.mem_of_mem_tail hzq)) hzc
+      · have hzj' := List.mem_of_mem_tail hzj
+        have hzb : z ≠ b j := fun h ↦ hbj_not (h ▸ hzj')
+        by_cases hza : z = a j
+        · exact hAD_disj (a j) (haA j) (hza ▸ hzc)
+        · exact (hPint j z (hPj'_sub z hzj') hza hzb).2 ((hBC_mem z).mpr hzc)
+    have hR_len : q ≤ R.length := by
+      simp only [R, R1, Walk.length_append, Walk.length_reverse]
+      omega
+    have hk_ne : kOrd r ≠ kOrd (nextR r) := fun h ↦ hr_ne (hkOrd_strict.injective h)
+    have hu_adj : G.Adj (cycleVert c (kOrd r)) ui := by
+      rw [← hperm r, hidx i]; exact hui_adj.symm
+    have hv_adj : G.Adj uj (cycleVert c (kOrd (nextR r))) := by
+      rw [← hperm (nextR r), hidx j]; exact huj_adj
+    have hfg := cycle_forward_gap_ge_of_external_path hc hc_max hk_ne hu_adj hv_adj R hR_path
+      hR_disj
+    dsimp only [gap]
+    omega
+  have hgap_sum : ∑ r : Fin lam, gap r = c.length := by
+    have hgap_eq : ∀ r : Fin lam, gap r =
+        if h : r.val + 1 < lam then (kOrd ⟨r.val + 1, h⟩).val - (kOrd r).val
+        else (kOrd ⟨0, by omega⟩).val + c.length - (kOrd r).val := by
+      intro r
+      dsimp only [gap, nextR]
+      split_ifs with h
+      · have hmod : (r.val + 1) % lam = r.val + 1 := Nat.mod_eq_of_lt h
+        have hlt : (kOrd r).val < (kOrd ⟨r.val + 1, h⟩).val :=
+          hkOrd_strict (show r < ⟨r.val + 1, h⟩ from Nat.lt_succ_self _)
+        have h2 : (kOrd ⟨(r.val + 1) % lam, Nat.mod_lt _ (by omega)⟩).val =
+            (kOrd ⟨r.val + 1, h⟩).val := by
+          congr 2; exact Fin.ext hmod
+        rw [h2]
+        have hlen := (kOrd ⟨r.val + 1, h⟩).isLt
+        have : (kOrd ⟨r.val + 1, h⟩).val + c.length - (kOrd r).val =
+            ((kOrd ⟨r.val + 1, h⟩).val - (kOrd r).val) + c.length := by omega
+        rw [this, Nat.add_mod_right, Nat.mod_eq_of_lt (by omega)]
+      · have hlast : r.val + 1 = lam := by omega
+        have h2 : (kOrd ⟨(r.val + 1) % lam, Nat.mod_lt _ (by omega)⟩).val =
+            (kOrd ⟨0, by omega⟩).val := by
+          congr 2; exact Fin.ext (by simp [hlast])
+        rw [h2]
+        have h0lt : (kOrd ⟨0, by omega⟩).val < (kOrd r).val :=
+          hkOrd_strict (show (⟨0, by omega⟩ : Fin lam) < r by
+            change 0 < r.val; omega)
+        have hlen := (kOrd r).isLt
+        exact Nat.mod_eq_of_lt (by omega)
+    have htele : ∀ m (hm : m < lam),
+        ∑ r ∈ Finset.univ.filter (fun r : Fin lam ↦ r.val < m), gap r =
+          (kOrd ⟨m, hm⟩).val - (kOrd ⟨0, by omega⟩).val := by
+      intro m
+      induction m with
+      | zero =>
+        intro _
+        simp
+      | succ m ih =>
+        intro hm
+        have hm_lt : m < lam := by omega
+        have hfilt : Finset.univ.filter (fun r : Fin lam ↦ r.val < m + 1) =
+            insert ⟨m, hm_lt⟩ (Finset.univ.filter (fun r : Fin lam ↦ r.val < m)) := by
+          ext r; simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_insert]
+          constructor
+          · intro h
+            by_cases heq : r.val = m
+            · left; exact Fin.ext heq
+            · right; omega
+          · rintro (rfl | h)
+            · change m < m + 1; omega
+            · omega
+        rw [hfilt, Finset.sum_insert (by simp)]
+        rw [ih hm_lt, hgap_eq ⟨m, hm_lt⟩]
+        have hcond : (⟨m, hm_lt⟩ : Fin lam).val + 1 < lam := hm
+        rw [dite_eq_left hcond]
+        have h0le : (kOrd ⟨0, by omega⟩).val ≤ (kOrd ⟨m, hm_lt⟩).val := by
+          by_cases hm0 : m = 0
+          · subst hm0; exact le_rfl
+          · exact le_of_lt (hkOrd_strict (show (⟨0, by omega⟩ : Fin lam) < ⟨m, hm_lt⟩ by
+              change 0 < m; omega))
+        have hmlt : (kOrd ⟨m, hm_lt⟩).val < (kOrd ⟨m + 1, hm⟩).val :=
+          hkOrd_strict (show (⟨m, hm_lt⟩ : Fin lam) < ⟨m + 1, hm⟩ from Nat.lt_succ_self _)
+        have hkeq : (kOrd ⟨(⟨m, hm_lt⟩ : Fin lam).val + 1, hcond⟩).val =
+            (kOrd ⟨m + 1, hm⟩).val := rfl
+        rw [hkeq]
+        omega
+    have huniv : (Finset.univ : Finset (Fin lam)) =
+        insert ⟨lam - 1, by omega⟩
+          (Finset.univ.filter (fun r : Fin lam ↦ r.val < lam - 1)) := by
+      ext r; simp only [Finset.mem_univ, Finset.mem_insert, Finset.mem_filter, true_and,
+        true_iff]
+      by_cases heq : r.val = lam - 1
+      · left; exact Fin.ext heq
+      · right; omega
+    have hnot : ¬ ((⟨lam - 1, by omega⟩ : Fin lam).val + 1 < lam) := by
+      change ¬ (lam - 1 + 1 < lam); omega
+    rw [huniv, Finset.sum_insert (by simp), htele (lam - 1) (by omega),
+      hgap_eq ⟨lam - 1, by omega⟩, dite_eq_right hnot]
+    have h0lt : (kOrd ⟨0, by omega⟩).val < (kOrd ⟨lam - 1, by omega⟩).val :=
+      hkOrd_strict (show (⟨0, by omega⟩ : Fin lam) < ⟨lam - 1, by omega⟩ by
+        change 0 < lam - 1; omega)
+    have hlen := (kOrd ⟨lam - 1, by omega⟩).isLt
+    omega
+  have hsum_ge : lam * (q + 2) ≤ ∑ r : Fin lam, gap r := by
+    calc lam * (q + 2) = ∑ _r : Fin lam, (q + 2) := by simp
+      _ ≤ ∑ r : Fin lam, gap r := Finset.sum_le_sum (fun r _ ↦ hgap_ge r)
+  rw [← hgap_sum]
+  exact hsum_ge
+
 /-- **Set-to-Set Menger regime of Nikoghosyan's Theorem 2 (under standard Lean axioms)**:
 if `2 ≤ lam ≤ G.minDegree`, `G` is `lam`-vertex-connected, `C` is a longest extended cycle, and
 `t = (G.induce C.vertsᶜ).extCircumference` satisfies `lam ≤ t` and
@@ -968,262 +1236,120 @@ theorem ExtCycle.IsLongest.mul_le_order_of_two_mul_sub_le_extCircumference
             obtain ⟨s, _, rfl⟩ := hQsupp z hz
             exact Finset.mem_image.mpr ⟨_, Finset.mem_univ _, rfl⟩
     obtain ⟨AD, hAD_card, hAD_disj, hAD_path⟩ := hAD_exists
-    let BC : Finset V := Finset.univ.image (cycleVert c)
-    have hBC_card : BC.card = c.length := by
-      rw [Finset.card_image_of_injective _ (cycleVert_injective hc), Finset.card_fin]
-    have hBC_mem : ∀ x : V, x ∈ BC ↔ x ∈ c.support := fun x ↦ by
-      constructor
-      · intro hx
-        obtain ⟨k, _, rfl⟩ := Finset.mem_image.mp hx
-        exact cycleVert_mem_support c k
-      · intro hx
-        obtain ⟨k, rfl⟩ := exists_cycleVert_eq hc hx
-        exact Finset.mem_image.mpr ⟨k, Finset.mem_univ _, rfl⟩
-    -- Apply Set-to-Set Menger from `AD` to `BC` using `G.IsVertexConnected lam`.
-    have hmenger_hyp : ∀ X : Finset V, #X < lam →
-        ∃ a ∈ AD, ∃ b ∈ BC, ∃ p : G.Walk a b, ∀ v ∈ p.support, v ∉ X := by
-      intro X hX
-      have hA_diff : (AD \ X).Nonempty := Finset.card_pos.mp (by
-        have := Finset.card_sdiff_add_card_inter AD X
-        have := Finset.card_le_card (Finset.inter_subset_right (s₁ := AD) (s₂ := X))
-        omega)
-      have hB_diff : (BC \ X).Nonempty := Finset.card_pos.mp (by
-        have := Finset.card_sdiff_add_card_inter BC X
-        have := Finset.card_le_card (Finset.inter_subset_right (s₁ := BC) (s₂ := X))
-        omega)
-      obtain ⟨a, ha⟩ := hA_diff
-      obtain ⟨b, hb⟩ := hB_diff
-      obtain ⟨haA, haX⟩ := Finset.mem_sdiff.mp ha
-      obtain ⟨hbB, hbX⟩ := Finset.mem_sdiff.mp hb
-      have hX_encard : (X : Set V).encard < lam := by
-        rw [Set.encard_coe_eq_coe_finsetCard]; exact_mod_cast hX
-      have hpre := (G.isVertexConnected_iff.mp hconn).2 hX_encard
-      obtain ⟨w⟩ := hpre ⟨a, haX⟩ ⟨b, hbX⟩
-      refine ⟨a, haA, b, hbB, w.map (Embedding.induce _).toHom, fun v hv ↦ ?_⟩
-      have hv' : v ∈ List.map (Embedding.induce (G := G) (X : Set V)ᶜ).toHom w.support := by
-        rwa [← Walk.support_map]
-      obtain ⟨y, _, rfl⟩ := List.mem_map.mp hv'
-      exact y.2
-    obtain ⟨a, b, P, haA, hbB, hPpath, hPint, hPdisj⟩ :=
-      (SimpleGraph.forall_exists_walk_iff_exists_paths AD BC lam).mp hmenger_hyp
-    -- Map each `b i ∈ BC` to its cyclic index `idx i : Fin c.length` and sort them around `c`.
-    have hidx_ex : ∀ i : Fin lam, ∃ k : Fin c.length, cycleVert c k = b i :=
-      fun i ↦ exists_cycleVert_eq hc ((hBC_mem (b i)).mp (hbB i))
-    choose idx hidx using hidx_ex
-    have hidx_inj : Function.Injective idx := by
-      intro i j hij
-      by_contra hne
-      have hbeq : b i = b j := by rw [← hidx i, ← hidx j, hij]
-      have hmemj : b i ∈ (P j).support := by rw [hbeq]; exact (P j).end_mem_support
-      exact List.disjoint_left.mp (hPdisj hne) (P i).end_mem_support hmemj
-    let Kset : Finset (Fin c.length) := Finset.univ.image idx
-    have hK_card : Kset.card = lam := by
-      rw [Finset.card_image_of_injective _ hidx_inj, Finset.card_fin]
-    let ks : List (Fin c.length) := Kset.sort (· ≤ ·)
-    have hks_len : ks.length = lam := by rw [Finset.length_sort, hK_card]
-    have hks_strict : ks.Pairwise (· < ·) :=
-      ((Finset.pairwise_sort Kset (· ≤ ·)).and (Finset.sort_nodup Kset (· ≤ ·))).imp
-        fun h ↦ lt_of_le_of_ne h.1 h.2
-    let kOrd : Fin lam → Fin c.length := fun r ↦ ks[r.val]'(by omega)
-    have hkOrd_strict : StrictMono kOrd := by
-      intro r₁ r₂ hr
-      exact List.pairwise_iff_getElem.mp hks_strict r₁.val r₂.val (by omega) (by omega) hr
-    have hkOrd_mem : ∀ r : Fin lam, ∃ i : Fin lam, idx i = kOrd r := by
-      intro r
-      have hmem : kOrd r ∈ Kset := (Finset.mem_sort (r := (· ≤ ·))).mp (List.getElem_mem _)
-      exact Finset.mem_image.mp hmem |> fun ⟨i, _, hi⟩ ↦ ⟨i, hi⟩
-    choose perm hperm using hkOrd_mem
-    have hperm_inj : Function.Injective perm := by
-      intro r₁ r₂ h
-      have heq : kOrd r₁ = kOrd r₂ := by rw [← hperm r₁, ← hperm r₂, h]
-      exact hkOrd_strict.injective heq
-    -- Each consecutive gap `gap r` on `c` is at least `q + 2`.
-    let nextR : Fin lam → Fin lam := fun r ↦ ⟨(r.val + 1) % lam, Nat.mod_lt _ (by omega)⟩
-    let gap : Fin lam → ℕ := fun r ↦
-      ((kOrd (nextR r)).val + c.length - (kOrd r).val) % c.length
-    have hgap_ge : ∀ r : Fin lam, q + 2 ≤ gap r := by
-      intro r
-      set i := perm r
-      set j := perm (nextR r)
-      have hr_ne : r ≠ nextR r := by
-        intro h
-        have hv : r.val = (r.val + 1) % lam := congrArg Fin.val h
-        by_cases hlast : r.val + 1 < lam
-        · rw [Nat.mod_eq_of_lt hlast] at hv; omega
-        · have : r.val + 1 = lam := by omega
-          rw [this, Nat.mod_self] at hv; omega
-      have hij : i ≠ j := fun h ↦ hr_ne (hperm_inj h)
-      have hab_i : a i ≠ b i := fun h ↦ hAD_disj (a i) (haA i) (h ▸ (hBC_mem _).mp (hbB i))
-      have hab_j : a j ≠ b j := fun h ↦ hAD_disj (a j) (haA j) (h ▸ (hBC_mem _).mp (hbB j))
-      obtain ⟨ui, hui_adj, Pi', hPi'_path, hbi_not, hPi'_sub⟩ :=
-        exists_prefix_adj_end_of_isPath (P i) (hPpath i) hab_i
-      obtain ⟨uj, huj_adj, Pj', hPj'_path, hbj_not, hPj'_sub⟩ :=
-        exists_prefix_adj_end_of_isPath (P j) (hPpath j) hab_j
-      have hai_ne_aj : a i ≠ a j := by
-        intro h
-        have hmemj : a i ∈ (P j).support := by rw [h]; exact (P j).start_mem_support
-        exact List.disjoint_left.mp (hPdisj hij) (P i).start_mem_support hmemj
-      obtain ⟨Q, hQpath, hQlen, hQsub⟩ := hAD_path (a i) (haA i) (a j) (haA j) hai_ne_aj
-      -- Glue `Pi'.reverse ++ Q ++ Pj'` into a simple path from `ui` to `uj` disjoint from `c`.
-      have hPi'_disj_AD : ∀ z ∈ Pi'.support, z ∈ AD → z = a i := by
-        intro z hz hzA
-        by_contra hne
-        have hzb : z ≠ b i := fun h ↦ hbi_not (h ▸ hz)
-        exact (hPint i z (hPi'_sub z hz) hne hzb).1 hzA
-      have hPj'_disj_AD : ∀ z ∈ Pj'.support, z ∈ AD → z = a j := by
-        intro z hz hzA
-        by_contra hne
-        have hzb : z ≠ b j := fun h ↦ hbj_not (h ▸ hz)
-        exact (hPint j z (hPj'_sub z hz) hne hzb).1 hzA
-      let R1 : G.Walk ui (a j) := Pi'.reverse.append Q
-      have hR1_path : R1.IsPath := by
-        rw [Walk.isPath_def, Walk.support_append, List.nodup_append]
-        refine ⟨hPi'_path.reverse.support_nodup, hQpath.support_nodup.tail,
-          fun z hzi w hqw hzw ↦ ?_⟩
-        subst hzw
-        rw [Walk.support_reverse, List.mem_reverse] at hzi
-        have hza : z = a i := hPi'_disj_AD z hzi (hQsub z (List.mem_of_mem_tail hqw))
-        have hQ_eq : Q.support = a i :: Q.support.tail := by
-          have h := (List.cons_head_tail (Walk.support_ne_nil Q)).symm
-          rwa [Walk.head_support] at h
-        have hnd := hQpath.support_nodup
-        rw [hQ_eq, List.nodup_cons] at hnd
-        exact hnd.1 (hza ▸ hqw)
-      let R : G.Walk ui uj := R1.append Pj'
-      have hR_path : R.IsPath := by
-        rw [Walk.isPath_def, Walk.support_append, List.nodup_append]
-        refine ⟨hR1_path.support_nodup, hPj'_path.support_nodup.tail,
-          fun z hz1 w hwj hzw ↦ ?_⟩
-        subst hzw
-        have hzj := List.mem_of_mem_tail hwj
-        rw [Walk.support_append, List.mem_append] at hz1
-        rcases hz1 with hzi | hzq
-        · rw [Walk.support_reverse, List.mem_reverse] at hzi
-          exact List.disjoint_left.mp (hPdisj hij) (hPi'_sub z hzi) (hPj'_sub z hzj)
-        · have hza : z = a j := hPj'_disj_AD z hzj (hQsub z (List.mem_of_mem_tail hzq))
-          have hPj_eq : Pj'.support = a j :: Pj'.support.tail := by
-            have h := (List.cons_head_tail (Walk.support_ne_nil Pj')).symm
-            rwa [Walk.head_support] at h
-          have hnd := hPj'_path.support_nodup
-          rw [hPj_eq, List.nodup_cons] at hnd
-          exact hnd.1 (hza ▸ hwj)
-      have hR_disj : ∀ z ∈ R.support, z ∉ c.support := by
-        intro z hz hzc
-        rw [Walk.support_append, List.mem_append] at hz
-        rcases hz with hz1 | hzj
-        · rw [Walk.support_append, List.mem_append] at hz1
-          rcases hz1 with hzi | hzq
-          · rw [Walk.support_reverse, List.mem_reverse] at hzi
-            have hzb : z ≠ b i := fun h ↦ hbi_not (h ▸ hzi)
-            by_cases hza : z = a i
-            · exact hAD_disj (a i) (haA i) (hza ▸ hzc)
-            · exact (hPint i z (hPi'_sub z hzi) hza hzb).2 ((hBC_mem z).mpr hzc)
-          · exact hAD_disj z (hQsub z (List.mem_of_mem_tail hzq)) hzc
-        · have hzj' := List.mem_of_mem_tail hzj
-          have hzb : z ≠ b j := fun h ↦ hbj_not (h ▸ hzj')
-          by_cases hza : z = a j
-          · exact hAD_disj (a j) (haA j) (hza ▸ hzc)
-          · exact (hPint j z (hPj'_sub z hzj') hza hzb).2 ((hBC_mem z).mpr hzc)
-      have hR_len : q ≤ R.length := by
-        simp only [R, R1, Walk.length_append, Walk.length_reverse]
-        omega
-      have hk_ne : kOrd r ≠ kOrd (nextR r) := fun h ↦ hr_ne (hkOrd_strict.injective h)
-      have hu_adj : G.Adj (cycleVert c (kOrd r)) ui := by
-        rw [← hperm r, hidx i]; exact hui_adj.symm
-      have hv_adj : G.Adj uj (cycleVert c (kOrd (nextR r))) := by
-        rw [← hperm (nextR r), hidx j]; exact huj_adj
-      have hfg := cycle_forward_gap_ge_of_external_path hc hc_max hk_ne hu_adj hv_adj R hR_path
-        hR_disj
-      dsimp only [gap]
+    rw [hC_order]
+    exact mul_le_length_of_exists_path_block hc hc_max hlam hconn (by omega)
+      AD hAD_card hAD_disj hAD_path
+
+/-- **Lemma A (heavy 2-connected block regime of Nikoghosyan's Theorem 2, under standard Lean
+axioms)**: if `2 ≤ lam ≤ G.minDegree` with `2 ≤ G.minDegree - lam`, `G` is `lam`-vertex-connected,
+`C` is a longest extended cycle with `(G.induce C.vertsᶜ).extCircumference ≤ 2 * (G.minDegree - lam)
+- 2`, and `G - C` contains a `2`-vertex-connected induced block `B = G.induce S` on at least `lam`
+vertices in which every vertex except at most one `c₀` has degree at least `G.minDegree - lam`
+inside `B`, then `lam * (G.minDegree - lam + 2) ≤ C.order`. -/
+theorem ExtCycle.IsLongest.mul_le_order_of_exists_block_except_one_ge_sub
+    {V : Type u} [Fintype V] {G : SimpleGraph V} [DecidableRel G.Adj]
+    {lam : ℕ} (hlam : 2 ≤ lam) (hlam_le : lam ≤ G.minDegree)
+    (hq2 : 2 ≤ G.minDegree - lam)
+    (hconn : G.IsVertexConnected lam)
+    {C : G.ExtCycle} (hC : C.IsLongest)
+    (ht_le : (G.induce C.vertsᶜ).extCircumference ≤ 2 * (G.minDegree - lam) - 2)
+    (S : Finset V) (hS_disj : ∀ x ∈ S, x ∉ C.verts) (hS_card : lam ≤ S.card)
+    (hB_2conn : (G.induce (S : Set V)).IsVertexConnected 2)
+    (c₀ : ↥(S : Set V))
+    (hdeg : ∀ v : ↥(S : Set V), v ≠ c₀ →
+      G.minDegree - lam ≤ (G.induce (S : Set V)).degree v) :
+    lam * (G.minDegree - lam + 2) ≤ C.order := by
+  classical
+  set δ := G.minDegree
+  set q := δ - lam
+  have hC_eq : C.order = G.extCircumference := C.isLongest_iff.mp hC
+  have hdirac : δ + 1 ≤ C.order := by
+    rw [hC_eq]
+    exact G.minDegree_add_one_le_extCircumference_of_one_le (by omega)
+  have hC_ge3 : 3 ≤ C.order := by omega
+  cases hC_def : C with
+  | vertex v => rw [hC_def, ExtCycle.order_vertex] at hC_ge3; omega
+  | edge h => rw [hC_def, ExtCycle.order_edge] at hC_ge3; omega
+  | @cycle v₀ c hc =>
+    subst hC_def
+    have hC_order : (ExtCycle.cycle c hc).order = c.length := ExtCycle.order_cycle c hc
+    have hC_verts : ∀ x : V, x ∈ (ExtCycle.cycle c hc).verts ↔ x ∈ c.support := fun x ↦ by
+      rw [ExtCycle.verts_cycle]; exact c.mem_verts_toSubgraph
+    have hc_max : ∀ (w : V) (c' : G.Walk w w), c'.IsCycle → c'.length ≤ c.length := by
+      intro w c' hc'
+      have hle := (ExtCycle.isLongest_iff_forall_le _).mp hC (ExtCycle.cycle c' hc')
+      simpa using hle
+    let B := G.induce (S : Set V)
+    -- Every cycle in `B` embeds into `G - C`, so `B` has no cycle longer than `2 * q - 2`.
+    obtain ⟨wB, cB, hcB, hminB⟩ :=
+      SimpleGraph.exists_isCycle_length_ge_min_of_isVertexConnected_two_except_one
+        (G := B) hB_2conn c₀ hq2 hdeg
+    let fBH : B →g G.induce ((ExtCycle.cycle c hc).vertsᶜ : Set V) :=
+      { toFun := fun x ↦ ⟨x.1, hS_disj x.1 x.2⟩
+        map_rel' := fun h ↦ h }
+    have hfBH_inj : Function.Injective fBH := fun _ _ h ↦
+      Subtype.ext (congrArg (fun z : ↥((ExtCycle.cycle c hc).vertsᶜ : Set V) ↦ z.1) h)
+    have hcB_le :
+        cB.length ≤ (G.induce ((ExtCycle.cycle c hc).vertsᶜ : Set V)).extCircumference := by
+      let cH := cB.map fBH
+      have hcH : cH.IsCycle := hcB.map hfBH_inj
+      have h1 := (ExtCycle.cycle cH hcH).order_le_extCircumference
+      rw [ExtCycle.order_cycle] at h1
+      have hlen : cH.length = cB.length := Walk.length_map fBH cB
       omega
-    -- Sum the `lam` forward gaps around `c`: they telescope to `c.length`.
-    have hgap_sum : ∑ r : Fin lam, gap r = c.length := by
-      have hgap_eq : ∀ r : Fin lam, gap r =
-          if h : r.val + 1 < lam then (kOrd ⟨r.val + 1, h⟩).val - (kOrd r).val
-          else (kOrd ⟨0, by omega⟩).val + c.length - (kOrd r).val := by
-        intro r
-        dsimp only [gap, nextR]
-        split_ifs with h
-        · have hmod : (r.val + 1) % lam = r.val + 1 := Nat.mod_eq_of_lt h
-          have hlt : (kOrd r).val < (kOrd ⟨r.val + 1, h⟩).val :=
-            hkOrd_strict (show r < ⟨r.val + 1, h⟩ from Nat.lt_succ_self _)
-          have h2 : (kOrd ⟨(r.val + 1) % lam, Nat.mod_lt _ (by omega)⟩).val =
-              (kOrd ⟨r.val + 1, h⟩).val := by
-            congr 2; exact Fin.ext hmod
-          rw [h2]
-          have hlen := (kOrd ⟨r.val + 1, h⟩).isLt
-          have : (kOrd ⟨r.val + 1, h⟩).val + c.length - (kOrd r).val =
-              ((kOrd ⟨r.val + 1, h⟩).val - (kOrd r).val) + c.length := by omega
-          rw [this, Nat.add_mod_right, Nat.mod_eq_of_lt (by omega)]
-        · have hlast : r.val + 1 = lam := by omega
-          have h2 : (kOrd ⟨(r.val + 1) % lam, Nat.mod_lt _ (by omega)⟩).val =
-              (kOrd ⟨0, by omega⟩).val := by
-            congr 2; exact Fin.ext (by simp [hlast])
-          rw [h2]
-          have h0lt : (kOrd ⟨0, by omega⟩).val < (kOrd r).val :=
-            hkOrd_strict (show (⟨0, by omega⟩ : Fin lam) < r by
-              change 0 < r.val; omega)
-          have hlen := (kOrd r).isLt
-          exact Nat.mod_eq_of_lt (by omega)
-      have htele : ∀ m (hm : m < lam),
-          ∑ r ∈ Finset.univ.filter (fun r : Fin lam ↦ r.val < m), gap r =
-            (kOrd ⟨m, hm⟩).val - (kOrd ⟨0, by omega⟩).val := by
-        intro m
-        induction m with
-        | zero =>
-          intro _
-          simp
-        | succ m ih =>
-          intro hm
-          have hm_lt : m < lam := by omega
-          have hfilt : Finset.univ.filter (fun r : Fin lam ↦ r.val < m + 1) =
-              insert ⟨m, hm_lt⟩ (Finset.univ.filter (fun r : Fin lam ↦ r.val < m)) := by
-            ext r; simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_insert]
-            constructor
-            · intro h
-              by_cases heq : r.val = m
-              · left; exact Fin.ext heq
-              · right; omega
-            · rintro (rfl | h)
-              · change m < m + 1; omega
-              · omega
-          rw [hfilt, Finset.sum_insert (by simp)]
-          rw [ih hm_lt, hgap_eq ⟨m, hm_lt⟩]
-          have hcond : (⟨m, hm_lt⟩ : Fin lam).val + 1 < lam := hm
-          rw [dite_eq_left hcond]
-          have h0le : (kOrd ⟨0, by omega⟩).val ≤ (kOrd ⟨m, hm_lt⟩).val := by
-            by_cases hm0 : m = 0
-            · subst hm0; exact le_rfl
-            · exact le_of_lt (hkOrd_strict (show (⟨0, by omega⟩ : Fin lam) < ⟨m, hm_lt⟩ by
-                change 0 < m; omega))
-          have hmlt : (kOrd ⟨m, hm_lt⟩).val < (kOrd ⟨m + 1, hm⟩).val :=
-            hkOrd_strict (show (⟨m, hm_lt⟩ : Fin lam) < ⟨m + 1, hm⟩ from Nat.lt_succ_self _)
-          have hkeq : (kOrd ⟨(⟨m, hm_lt⟩ : Fin lam).val + 1, hcond⟩).val =
-              (kOrd ⟨m + 1, hm⟩).val := rfl
-          rw [hkeq]
-          omega
-      have huniv : (Finset.univ : Finset (Fin lam)) =
-          insert ⟨lam - 1, by omega⟩
-            (Finset.univ.filter (fun r : Fin lam ↦ r.val < lam - 1)) := by
-        ext r; simp only [Finset.mem_univ, Finset.mem_insert, Finset.mem_filter, true_and,
-          true_iff]
-        by_cases heq : r.val = lam - 1
-        · left; exact Fin.ext heq
-        · right; omega
-      have hnot : ¬ ((⟨lam - 1, by omega⟩ : Fin lam).val + 1 < lam) := by
-        change ¬ (lam - 1 + 1 < lam); omega
-      rw [huniv, Finset.sum_insert (by simp), htele (lam - 1) (by omega),
-        hgap_eq ⟨lam - 1, by omega⟩, dite_eq_right hnot]
-      have h0lt : (kOrd ⟨0, by omega⟩).val < (kOrd ⟨lam - 1, by omega⟩).val :=
-        hkOrd_strict (show (⟨0, by omega⟩ : Fin lam) < ⟨lam - 1, by omega⟩ by
-          change 0 < lam - 1; omega)
-      have hlen := (kOrd ⟨lam - 1, by omega⟩).isLt
-      omega
-    have hsum_ge : lam * (q + 2) ≤ ∑ r : Fin lam, gap r := by
-      calc lam * (q + 2) = ∑ _r : Fin lam, (q + 2) := by simp
-        _ ≤ ∑ r : Fin lam, gap r := Finset.sum_le_sum (fun r _ ↦ hgap_ge r)
-    rw [hC_order, ← hgap_sum]
-    exact hsum_ge
+    have hB_small : Fintype.card ↥(S : Set V) ≤ 2 * q - 2 := by omega
+    have hS_path : ∀ x ∈ S, ∀ y ∈ S, x ≠ y →
+        ∃ Q : G.Walk x y, Q.IsPath ∧ q ≤ Q.length ∧ ∀ z ∈ Q.support, z ∈ S := by
+      intro x hx y hy hxy
+      have hxy' : (⟨x, hx⟩ : ↥(S : Set V)) ≠ ⟨y, hy⟩ := fun h ↦ hxy (congrArg Subtype.val h)
+      obtain ⟨PB, hPB_path, hPB_len⟩ :=
+        exists_isPath_length_ge_of_isVertexConnected_two_except_one_small
+          (G := B) hB_2conn c₀ hq2 hB_small hdeg hxy'
+      let fBG : B →g G := (Embedding.induce (G := G) (S : Set V)).toHom
+      let PG : G.Walk (fBG ⟨x, hx⟩) (fBG ⟨y, hy⟩) := PB.map fBG
+      have hPG_path : PG.IsPath := hPB_path.map Subtype.val_injective
+      have hPG_len : PG.length = PB.length := Walk.length_map fBG PB
+      let PGc : G.Walk x y := PG.copy (rfl : fBG ⟨x, hx⟩ = x) (rfl : fBG ⟨y, hy⟩ = y)
+      have hPG_copy_supp : PGc.support = PG.support := Walk.support_copy PG _ _
+      have hPG_copy_path : PGc.IsPath := by
+        rw [Walk.isPath_def, hPG_copy_supp]; exact hPG_path.support_nodup
+      have hPG_copy_len : PGc.length = PB.length := (Walk.length_copy PG _ _).trans hPG_len
+      refine ⟨PGc, hPG_copy_path, hPG_copy_len ▸ hPB_len, fun z hz ↦ ?_⟩
+      rw [hPG_copy_supp, Walk.support_map] at hz
+      obtain ⟨y', _, rfl⟩ := List.mem_map.mp hz
+      exact y'.2
+    rw [hC_order]
+    exact mul_le_length_of_exists_path_block hc hc_max hlam hconn (by omega)
+      S hS_card (fun x hx hxc ↦ hS_disj x hx ((hC_verts x).mpr hxc)) hS_path
+
+/-- **Duality reduction for Nikoghosyan's Theorem 2 (under standard Lean axioms)**:
+if `G.minDegree - lam + 2 < lam` and `G.minDegree - lam + 2 ≤ (G.induce C.vertsᶜ).extCircumference`,
+then `mu := G.minDegree - lam + 2` satisfies `2 ≤ mu < lam`, `mu ≤ G.minDegree`,
+`G.IsVertexConnected mu`, `mu - 1 ≤ (G.induce C.vertsᶜ).extCircumference`, and
+`lam * (G.minDegree - lam + 2) = mu * (G.minDegree - mu + 2)`. -/
+theorem ExtCycle.IsLongest.mul_le_order_of_duality
+    {V : Type u} [Fintype V] {G : SimpleGraph V} [DecidableRel G.Adj]
+    {lam : ℕ} (hlam_le : lam ≤ G.minDegree)
+    (hconn : G.IsVertexConnected lam)
+    {C : G.ExtCycle}
+    (hdual : G.minDegree - lam + 2 < lam)
+    (ht : G.minDegree - lam + 2 ≤ (G.induce C.vertsᶜ).extCircumference)
+    (hstep : ∀ mu : ℕ, 2 ≤ mu → mu < lam → mu ≤ G.minDegree → G.IsVertexConnected mu →
+      mu - 1 ≤ (G.induce C.vertsᶜ).extCircumference →
+      mu * (G.minDegree - mu + 2) ≤ C.order) :
+    lam * (G.minDegree - lam + 2) ≤ C.order := by
+  set mu := G.minDegree - lam + 2
+  have hmu_le_lam : (mu : ℕ∞) ≤ (lam : ℕ∞) := by exact_mod_cast le_of_lt hdual
+  have hconn_mu : G.IsVertexConnected mu := by
+    rw [SimpleGraph.isVertexConnected_iff] at hconn ⊢
+    refine ⟨le_trans (add_le_add hmu_le_lam le_rfl) hconn.1,
+      fun s hs ↦ hconn.2 (lt_of_lt_of_le hs hmu_le_lam)⟩
+  have hres := hstep mu (by omega) hdual (by omega) hconn_mu (by omega)
+  have heq : lam * (G.minDegree - lam + 2) = mu * (G.minDegree - mu + 2) := by
+    have h1 : G.minDegree - mu + 2 = lam := by omega
+    rw [h1, Nat.mul_comm]
+  rw [heq]
+  exact hres
 
 end UnconditionalRegimes
 

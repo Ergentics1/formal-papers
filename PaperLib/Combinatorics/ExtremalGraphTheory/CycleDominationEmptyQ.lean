@@ -13,6 +13,11 @@ import TauCeti.Combinatorics.SimpleGraph.Connectivity.Menger
 import PaperLib.Combinatorics.ExtremalGraphTheory.BlockBranch
 import PaperLib.Combinatorics.ExtremalGraphTheory.CycleBridge
 import PaperLib.Combinatorics.ExtremalGraphTheory.CycleDominationBridge
+import PaperLib.Combinatorics.ExtremalGraphTheory.CycleDominationEmptyQ2
+import PaperLib.Combinatorics.ExtremalGraphTheory.CycleDominationEmptyQ3
+import PaperLib.Combinatorics.ExtremalGraphTheory.CycleDominationEmptyQ4
+import PaperLib.Combinatorics.ExtremalGraphTheory.CycleDominationEmptyQ5
+import PaperLib.Combinatorics.ExtremalGraphTheory.CycleDominationEmptyQ6
 import PaperLib.Combinatorics.ExtremalGraphTheory.CycleDominationMenger
 import PaperLib.Combinatorics.ExtremalGraphTheory.CycleGap
 import PaperLib.Combinatorics.ExtremalGraphTheory.CycleGluing
@@ -22,7 +27,7 @@ import PaperLib.Combinatorics.ExtremalGraphTheory.CycleGluing
 
 This module proves `exists_menger_matching_and_empty_Q_of_threshold`: in a finite
 `2`-vertex-connected simple graph `B` with a longest simple cycle `D` of length `t` satisfying
-`4 ≤ t ≤ 2 * q - 3` (`4 ≤ q`), applying Menger's theorem in `B - U_D` between
+`4 ≤ t ≤ 2 * q - 2` (`4 ≤ q`), applying Menger's theorem in `B - U_D` between
 `W_D = {v ∈ D | deg_B(v) ≥ q + 1}` and `U_out = {v ∉ D | deg_B(v) ≤ q}` yields `k` disjoint paths
 and a `k`-separator `R` with empty reachable exterior `Q = ∅`.
 -/
@@ -35,76 +40,12 @@ namespace PaperLib.SimpleGraph
 
 variable {V : Type*} {B : SimpleGraph V}
 
-private lemma mem_support_map_induce_menger {s : Set V}
-    {u v : s} {p : (B.induce s).Walk u v} {z : V}
-    (hz : z ∈ (p.map (Embedding.induce s).toHom).support) :
-    ∃ w : s, w ∈ p.support ∧ w.1 = z := by
-  have h : (p.map (Embedding.induce s).toHom).support =
-      p.support.map (Embedding.induce s).toHom := Walk.support_map _ p
-  rw [h, List.mem_map] at hz
-  exact hz
-
 /-! ### 2. Threshold Menger matching and empty reachable exterior (`Q = ∅`) -/
 
 section ThresholdMengerEmptyQ
 
-/-- Splitting a simple walk at its first vertex satisfying a decidable predicate `P`. -/
-private lemma exists_first_mem_walk [DecidableEq V] {u w : V} (p : B.Walk u w)
-    (P : V → Prop) (h : ∃ z ∈ p.support, P z) :
-    ∃ (z : V) (hz : z ∈ p.support), P z ∧
-      ∀ x ∈ (p.takeUntil z hz).support, P x → x = z := by
-  classical
-  induction p with
-  | nil =>
-    obtain ⟨z, hz, hPz⟩ := h
-    simp only [Walk.support_nil, List.mem_singleton] at hz
-    subst hz
-    exact ⟨_, Walk.start_mem_support _, hPz, fun x hx _ ↦ by
-      simpa [Walk.takeUntil] using hx⟩
-  | @cons a b c hab rest ih =>
-    by_cases hPa : P a
-    · refine ⟨a, Walk.start_mem_support _, hPa, fun x hx _ ↦ ?_⟩
-      simpa [Walk.takeUntil] using hx
-    · have hrest : ∃ z ∈ rest.support, P z := by
-        obtain ⟨z, hz, hPz⟩ := h
-        rw [Walk.support_cons, List.mem_cons] at hz
-        rcases hz with rfl | hz'
-        · exact (hPa hPz).elim
-        · exact ⟨z, hz', hPz⟩
-      obtain ⟨z, hz, hPz, hmin⟩ := ih hrest
-      have haz : a ≠ z := fun hEq ↦ hPa (hEq.symm ▸ hPz)
-      have hz' : z ∈ (Walk.cons hab rest).support := by
-        rw [Walk.support_cons]; exact List.mem_cons_of_mem _ hz
-      refine ⟨z, hz', hPz, fun x hx hPx ↦ ?_⟩
-      simp only [Walk.takeUntil, haz, ↓reduceDIte, Walk.support_cons, List.mem_cons] at hx
-      rcases hx with rfl | hx'
-      · exact (hPa hPx).elim
-      · exact hmin x hx' hPx
-
-/-- Peeling the first edge of a walk of positive length. -/
-private lemma walk_cons_of_pos {s t : V} (w : B.Walk s t) (h : 1 ≤ w.length) :
-    ∃ (u : V) (hsu : B.Adj s u) (tail : B.Walk u t), w = Walk.cons hsu tail := by
-  cases w with
-  | nil => simp at h
-  | cons hsu tail => exact ⟨_, hsu, tail, rfl⟩
-
-/-- Concatenating two simple paths that meet only at their shared junction vertex yields a simple
-path. -/
-private lemma walk_append_isPath {a b c : V} {p : B.Walk a b} {q : B.Walk b c}
-    (hp : p.IsPath) (hq : q.IsPath) (hmeet : ∀ z ∈ p.support, z ∈ q.support → z = b) :
-    (p.append q).IsPath := by
-  rw [Walk.isPath_def, Walk.support_append, List.nodup_append]
-  refine ⟨hp.support_nodup, hq.support_nodup.tail, fun z hzp w hwq hzw ↦ ?_⟩
-  subst hzw
-  have hzb : z = b := hmeet z hzp (List.mem_of_mem_tail hwq)
-  have hq_eq : q.support = b :: q.support.tail := by
-    have h := (List.cons_head_tail (Walk.support_ne_nil q)).symm
-    rwa [Walk.head_support] at h
-  have hnd := hq.support_nodup; rw [hq_eq, List.nodup_cons] at hnd
-  exact hnd.1 (hzb ▸ hwq)
-
 /-- **Threshold Menger matching with empty reachable exterior**: in a finite `2`-vertex-connected
-simple graph `B` with a longest simple cycle `D` of length `t` satisfying `4 ≤ t ≤ 2 * q - 3`
+simple graph `B` with a longest simple cycle `D` of length `t` satisfying `4 ≤ t ≤ 2 * q - 2`
 (`4 ≤ q`), applying Menger's theorem in `B - U_D` between `W_D` (vertices on `D` of degree
 `≥ q + 1`) and `U_out` (vertices outside `D` of degree `≤ q`) yields `k` pairwise disjoint simple
 paths `P i : a i → b i` and a `k`-vertex separator `R = {r 0, ..., r (k-1)}` such that no vertex
@@ -115,7 +56,7 @@ theorem exists_menger_matching_and_empty_Q_of_threshold [Fintype V] [DecidableEq
     (h2 : B.IsVertexConnected 2)
     {v₀ : V} {D : B.Walk v₀ v₀} (hD : D.IsCycle)
     (hDmax : ∀ (w : V) (c : B.Walk w w), c.IsCycle → c.length ≤ D.length)
-    {q : ℕ} (hq : 4 ≤ q) (h4 : 4 ≤ D.length) (htq : D.length ≤ 2 * q - 3) :
+    {q : ℕ} (hq : 4 ≤ q) (h4 : 4 ≤ D.length) (htq : D.length ≤ 2 * q - 2) :
     let Dset : Finset V := D.support.toFinset
     let U : Finset V := Finset.univ.filter fun v : V ↦ B.degree v ≤ q
     let UD : Finset V := U ∩ Dset
@@ -555,8 +496,8 @@ theorem exists_menger_matching_and_empty_Q_of_threshold [Fintype V] [DecidableEq
       have h2' := (B.induce (Q₀ : Set V)).degree_lt_card_verts
         ⟨x₀, Finset.mem_filter.mpr ⟨hx₀, hx₀, Reachable.refl _⟩⟩
       omega
-    obtain ⟨S', c₀', hc₀'_S', hS'_card2, hS'_closed, hS'_type⟩ :=
-      exists_end_block_of_connected hQ₀_conn hQ₀_card2
+    obtain ⟨S', c₀'0, hc₀'0_S', hS'_card2, hS'_closed0, hS'_type0, hS'_pref1, hS'_pref2⟩ :=
+      exists_preferred_end_block hQ₀_conn hQ₀_card2 (fun x ↦ ∃ p, B.Adj x.1 (dv D hD p))
     let S : Finset V := S'.image Subtype.val
     have hS_card : S.card = S'.card := Finset.card_image_of_injective _ Subtype.val_injective
     have hS_sub_Q₀ : S ⊆ Q₀ := fun x hx ↦ by
@@ -564,7 +505,6 @@ theorem exists_menger_matching_and_empty_Q_of_threshold [Fintype V] [DecidableEq
     have hS_sub_Q : S ⊆ Q := fun x hx ↦ hQ₀_sub (hS_sub_Q₀ hx)
     have hS_disj_D : ∀ x ∈ S, x ∉ D.support := fun x hx hxD ↦
       (hQ_out x (hS_sub_Q hx)).1 ((hDset_mem x).mpr hxD)
-    have hc₀S : c₀'.1 ∈ S := Finset.mem_image.mpr ⟨c₀', hc₀'_S', rfl⟩
     have hS_iso : ((B.induce (Q₀ : Set V)).induce (S' : Set (Q₀ : Set V))) ≃g
         (B.induce (S : Set V)) :=
       { toFun := fun x ↦ ⟨x.1.1, Finset.mem_image.mpr ⟨x.1, x.2, rfl⟩⟩
@@ -573,6 +513,104 @@ theorem exists_menger_matching_and_empty_Q_of_threshold [Fintype V] [DecidableEq
           exact (Subtype.ext hzeq : z = ⟨y.1, hS_sub_Q₀ y.2⟩) ▸ hz⟩
         left_inv := fun ⟨⟨_, _⟩, _⟩ ↦ rfl, right_inv := fun ⟨_, _⟩ ↦ rfl,
         map_rel_iff' := Iff.rfl }
+    have hS_deg_eq : ∀ x : (S : Set V),
+        (B.induce (S : Set V)).degree x = (B.neighborFinset x.1 ∩ S).card := by
+      intro x
+      rw [← card_neighborFinset_eq_degree]
+      refine Finset.card_bij (fun y _ ↦ y.1) ?_ (fun _ _ _ _ h ↦ Subtype.ext h) ?_
+      · intro y hy
+        exact Finset.mem_inter.mpr
+          ⟨(B.mem_neighborFinset x.1 y.1).mpr ((mem_neighborFinset _ x y).mp hy), y.2⟩
+      · intro y hy
+        obtain ⟨hyN, hyS⟩ := Finset.mem_inter.mp hy
+        exact ⟨⟨y, hyS⟩, (mem_neighborFinset _ x ⟨y, hyS⟩).mpr
+          ((B.mem_neighborFinset x.1 y).mp hyN), rfl⟩
+    obtain ⟨c₀', hc₀'_S', hS'_closed, hS'_type, v, hvS, hv_ne_c₀, hv_min_er, hv_min_all,
+        hS_pref1, hS_pref2⟩ :
+        ∃ (c₀' : (Q₀ : Set V)), c₀' ∈ S' ∧
+          (∀ x ∈ S', x ≠ c₀' → ∀ y : (Q₀ : Set V), (B.induce (Q₀ : Set V)).Adj x y → y ∈ S') ∧
+          ((S'.card = 2 ∧ ∃ u ∈ S', u ≠ c₀' ∧ (B.induce (Q₀ : Set V)).Adj c₀' u) ∨
+            ((B.induce (Q₀ : Set V)).induce (S' : Set (Q₀ : Set V))).IsVertexConnected 2) ∧
+          ∃ v ∈ S, v ≠ c₀'.1 ∧
+            (∀ x ∈ S.erase c₀'.1, (B.neighborFinset v ∩ S).card ≤ (B.neighborFinset x ∩ S).card) ∧
+            ((∀ x ∈ Q₀, x ∈ S) → ∀ x ∈ S,
+              (B.neighborFinset v ∩ S).card ≤ (B.neighborFinset x ∩ S).card) ∧
+            ((∀ x ∈ S, x ≠ c₀'.1 → ∀ p, ¬B.Adj x (dv D hD p)) ∨ (∀ x ∈ Q₀, x ∈ S) ∨
+              (∃ y ∈ Q₀, y ∉ S ∧ ∃ p, B.Adj y (dv D hD p))) ∧
+            ((∀ x ∈ S, x ≠ c₀'.1 → ∀ p, ¬B.Adj x (dv D hD p)) ∨ (∀ x ∈ Q₀, x ∈ S) ∨
+              (B.induce (S : Set V)).IsVertexConnected 2 ∨
+              (∃ v₂ ∈ Q₀, v₂ ∉ S ∧ (B.neighborFinset v₂ ∩ Q₀).card = 1 ∧
+                ∃ p₂, B.Adj v₂ (dv D hD p₂))) := by
+      by_cases hS_all : ∀ x ∈ Q₀, x ∈ S
+      · have hS_ne : S.Nonempty := Finset.card_pos.mp (by omega)
+        obtain ⟨v, hvS, hv_min⟩ := Finset.exists_min_image S
+          (fun x ↦ (B.neighborFinset x ∩ S).card) hS_ne
+        have hEr_ne : (S.erase v).Nonempty := Finset.card_pos.mp (by
+          rw [Finset.card_erase_of_mem hvS]; omega)
+        obtain ⟨c, hc_er⟩ := hEr_ne
+        have hc_ne_v : c ≠ v := (Finset.mem_erase.mp hc_er).1
+        have hcS : c ∈ S := (Finset.mem_erase.mp hc_er).2
+        have hcS' : (⟨c, hS_sub_Q₀ hcS⟩ : (Q₀ : Set V)) ∈ S' := by
+          rcases Finset.mem_image.mp hcS with ⟨z, hz, hzeq⟩
+          exact (Subtype.ext hzeq : z = ⟨c, hS_sub_Q₀ hcS⟩) ▸ hz
+        have hS'_all : ∀ y : (Q₀ : Set V), y ∈ S' := fun y ↦ by
+          rcases Finset.mem_image.mp (hS_all y.1 y.2) with ⟨z, hz, hzeq⟩
+          exact (Subtype.ext hzeq : z = y) ▸ hz
+        refine ⟨⟨c, hS_sub_Q₀ hcS⟩, hcS', fun _ _ _ y _ ↦ hS'_all y, ?_, v, hvS, hc_ne_v.symm,
+          fun x hx ↦ hv_min x (Finset.mem_of_mem_erase hx), fun _ ↦ hv_min,
+          Or.inr (Or.inl hS_all), Or.inr (Or.inl hS_all)⟩
+        rcases hS'_type0 with ⟨h2c, u0, hu0, hu0ne, hadj0⟩ | h2conn
+        · refine Or.inl ⟨h2c, ⟨v, hS_sub_Q₀ hvS⟩, hS'_all _,
+            fun h ↦ hc_ne_v (congrArg Subtype.val h).symm, ?_⟩
+          have hPair : S' = {c₀'0, u0} :=
+            (Finset.eq_of_subset_of_card_le (s := {c₀'0, u0}) (t := S') (fun z hz ↦ by
+              simp only [Finset.mem_insert, Finset.mem_singleton] at hz
+              rcases hz with rfl | rfl
+              · exact hc₀'0_S'
+              · exact hu0)
+              (by rw [Finset.card_pair hu0ne.symm, h2c])).symm
+          have h1 := hS'_all ⟨c, hS_sub_Q₀ hcS⟩; have h2 := hS'_all ⟨v, hS_sub_Q₀ hvS⟩
+          rw [hPair, Finset.mem_insert, Finset.mem_singleton] at h1 h2
+          rcases h1 with h1a | h1b <;> rcases h2 with h2a | h2b
+          · exact (hc_ne_v (congrArg Subtype.val (h1a.trans h2a.symm))).elim
+          · rw [h1a, h2b]; exact hadj0
+          · rw [h1b, h2a]; exact hadj0.symm
+          · exact (hc_ne_v (congrArg Subtype.val (h1b.trans h2b.symm))).elim
+        · exact Or.inr h2conn
+      · have hc₀S0 : c₀'0.1 ∈ S := Finset.mem_image.mpr ⟨c₀'0, hc₀'0_S', rfl⟩
+        have hEr_ne : (S.erase c₀'0.1).Nonempty := Finset.card_pos.mp (by
+          rw [Finset.card_erase_of_mem hc₀S0]; omega)
+        obtain ⟨v, hv_er, hv_min⟩ := Finset.exists_min_image (S.erase c₀'0.1)
+          (fun x ↦ (B.neighborFinset x ∩ S).card) hEr_ne
+        refine ⟨c₀'0, hc₀'0_S', hS'_closed0, hS'_type0, v, (Finset.mem_erase.mp hv_er).2,
+          (Finset.mem_erase.mp hv_er).1, hv_min, fun h ↦ (hS_all h).elim, ?_, ?_⟩
+        · rcases hS'_pref1 with hnoD | hall | ⟨y, hy_notS', p, hadj⟩
+          · exact Or.inl fun x hx hxne p hadj ↦ by
+              rcases Finset.mem_image.mp hx with ⟨z, hz, rfl⟩
+              exact hnoD z hz (fun h ↦ hxne (congrArg Subtype.val h)) ⟨p, hadj⟩
+          · exact Or.inr (Or.inl fun x hx ↦ Finset.mem_image.mpr ⟨⟨x, hx⟩, hall _, rfl⟩)
+          · exact Or.inr (Or.inr ⟨y.1, y.2, fun hyS ↦ by
+              rcases Finset.mem_image.mp hyS with ⟨z, hz, hzeq⟩
+              exact hy_notS' ((Subtype.ext hzeq : z = y) ▸ hz), p, hadj⟩)
+        · rcases hS'_pref2 with hnoD | hall | h2c | ⟨v₂, hv₂_notS', hv₂_deg, p₂, hadj⟩
+          · exact Or.inl fun x hx hxne p hadj ↦ by
+              rcases Finset.mem_image.mp hx with ⟨z, hz, rfl⟩
+              exact hnoD z hz (fun h ↦ hxne (congrArg Subtype.val h)) ⟨p, hadj⟩
+          · exact Or.inr (Or.inl fun x hx ↦ Finset.mem_image.mpr ⟨⟨x, hx⟩, hall _, rfl⟩)
+          · exact Or.inr (Or.inr (Or.inl (hS_iso.symm.isVertexConnected_iff.mp h2c)))
+          · refine Or.inr (Or.inr (Or.inr ⟨v₂.1, v₂.2, fun hv₂S ↦ by
+              rcases Finset.mem_image.mp hv₂S with ⟨z, hz, hzeq⟩
+              exact hv₂_notS' ((Subtype.ext hzeq : z = v₂) ▸ hz), ?_, p₂, hadj⟩))
+            rw [← hv₂_deg]
+            refine Finset.card_bij (fun y hy ↦ ⟨y, (Finset.mem_inter.mp hy).2⟩) ?_
+              (fun _ _ _ _ h ↦ congrArg Subtype.val h) ?_
+            · intro y hy
+              exact (mem_neighborFinset _ v₂ _).mpr ((B.mem_neighborFinset v₂.1 y).mp
+                (Finset.mem_inter.mp hy).1)
+            · intro y hy
+              exact ⟨y.1, Finset.mem_inter.mpr ⟨(B.mem_neighborFinset v₂.1 y.1).mpr
+                ((mem_neighborFinset _ v₂ y).mp hy), y.2⟩, rfl⟩
+    have hc₀S : c₀'.1 ∈ S := Finset.mem_image.mpr ⟨c₀', hc₀'_S', rfl⟩
     have hS_nbr_eq : ∀ x ∈ S, x ≠ c₀'.1 →
         B.neighborFinset x ∩ Q = B.neighborFinset x ∩ S := by
       intro x hx hxne
@@ -586,29 +624,6 @@ theorem exists_menger_matching_and_empty_Q_of_threshold [Fintype V] [DecidableEq
       have hyS' := hS'_closed _ hx_in_S' (fun h ↦ hxne (congrArg Subtype.val h)) ⟨y, hyQ₀⟩
         ((B.mem_neighborFinset x y).mp hyN)
       exact Finset.mem_image.mpr ⟨⟨y, hyQ₀⟩, hyS', rfl⟩
-    have hS_deg_eq : ∀ x : (S : Set V),
-        (B.induce (S : Set V)).degree x = (B.neighborFinset x.1 ∩ S).card := by
-      intro x
-      rw [← card_neighborFinset_eq_degree]
-      refine Finset.card_bij (fun y _ ↦ y.1) ?_ (fun _ _ _ _ h ↦ Subtype.ext h) ?_
-      · intro y hy
-        exact Finset.mem_inter.mpr
-          ⟨(B.mem_neighborFinset x.1 y.1).mpr ((mem_neighborFinset _ x y).mp hy), y.2⟩
-      · intro y hy
-        obtain ⟨hyN, hyS⟩ := Finset.mem_inter.mp hy
-        exact ⟨⟨y, hyS⟩, (mem_neighborFinset _ x ⟨y, hyS⟩).mpr
-          ((B.mem_neighborFinset x.1 y).mp hyN), rfl⟩
-    -- Pick `v ∈ S \ {c₀'}` minimizing `d := (B.neighborFinset v ∩ S).card`.
-    have hSerase_ne : (S.erase c₀'.1).Nonempty := by
-      rw [Finset.nonempty_iff_ne_empty]
-      intro hemp
-      have hcard := Finset.card_erase_of_mem hc₀S
-      rw [hemp, Finset.card_empty] at hcard
-      omega
-    obtain ⟨v, hv_er, hv_min⟩ := Finset.exists_min_image (S.erase c₀'.1)
-      (fun x ↦ (B.neighborFinset x ∩ S).card) hSerase_ne
-    have hv_ne_c₀ : v ≠ c₀'.1 := (Finset.mem_erase.mp hv_er).1
-    have hvS : v ∈ S := (Finset.mem_erase.mp hv_er).2
     have hvQ : v ∈ Q := hS_sub_Q hvS
     set d := (B.neighborFinset v ∩ S).card
     have hd_pos : 1 ≤ d := by
@@ -618,7 +633,7 @@ theorem exists_menger_matching_and_empty_Q_of_threshold [Fintype V] [DecidableEq
     have hS_deg_ge : ∀ x : (S : Set V), x.1 ≠ c₀'.1 → d ≤ (B.induce (S : Set V)).degree x := by
       intro x hxne
       rw [hS_deg_eq x]
-      exact hv_min x.1 (Finset.mem_erase.mpr ⟨hxne, x.2⟩)
+      exact hv_min_er x.1 (Finset.mem_erase.mpr ⟨hxne, x.2⟩)
     -- Every distinct pair `u ≠ w ∈ S` has a simple `(u, w)`-path in `S` of length `≥ d`.
     have hS_path : ∀ u ∈ S, ∀ w ∈ S, u ≠ w →
         ∃ Qp : B.Walk u w, Qp.IsPath ∧ d ≤ Qp.length ∧ ∀ z ∈ Qp.support, z ∈ S := by
@@ -725,6 +740,60 @@ theorem exists_menger_matching_and_empty_Q_of_threshold [Fintype V] [DecidableEq
       rw [← card_neighborFinset_eq_degree] at hdv
       rw [hS_nbr_eq v hvS hv_ne_c₀] at hcard_tot hu1 hu2
       dsimp only [d]; omega
+    have hQ₀_disj_D : ∀ x ∈ Q₀, x ∉ D.support := fun x hx hxD ↦
+      (hQ_out x (hQ₀_sub hx)).1 ((hDset_mem x).mpr hxD)
+    have hS_closed_V : ∀ x ∈ S, x ≠ c₀'.1 → ∀ y ∈ Q₀, B.Adj x y → y ∈ S :=
+      fun x hx hxne y hy hxy ↦ by
+      have hx' : (⟨x, hS_sub_Q₀ hx⟩ : (Q₀ : Set V)) ∈ S' := by
+        rcases Finset.mem_image.mp hx with ⟨z, hz, hzeq⟩
+        exact (Subtype.ext hzeq : z = ⟨x, hS_sub_Q₀ hx⟩) ▸ hz
+      exact Finset.mem_image.mpr ⟨⟨y, hy⟩,
+        hS'_closed _ hx' (fun h ↦ hxne (congrArg Subtype.val h)) ⟨y, hy⟩ hxy, rfl⟩
+    have hQ₀_deg_tot : ∀ s ∈ Q₀,
+        q + 1 ≤ (B.neighborFinset s ∩ Q₀).card +
+          (Finset.univ.filter fun p ↦ B.Adj s (dv D hD p)).card +
+          (Finset.univ.filter fun i : Fin k ↦ r i ∈ Rout ∧ B.Adj s (r i)).card := by
+      intro s hsQ₀
+      have hsQ := hQ₀_sub hsQ₀
+      have h1 : (Finset.univ.filter fun p ↦ B.Adj s (dv D hD p)).card =
+          (B.neighborFinset s ∩ Dset).card :=
+        Finset.card_bij (fun p _ ↦ dv D hD p)
+          (fun p hp ↦ Finset.mem_inter.mpr ⟨(B.mem_neighborFinset s _).mpr
+            (Finset.mem_filter.mp hp).2, (hDset_mem _).mpr (dv_mem_support hD p)⟩)
+          (fun _ _ _ _ h ↦ dv_injective hD h)
+          (fun y hy ↦ by
+            obtain ⟨hyN, hyD⟩ := Finset.mem_inter.mp hy
+            obtain ⟨p, rfl⟩ := exists_dv_eq hD ((hDset_mem y).mp hyD)
+            exact ⟨p, Finset.mem_filter.mpr
+              ⟨Finset.mem_univ _, (B.mem_neighborFinset s _).mp hyN⟩, rfl⟩)
+      have h2 : (Finset.univ.filter fun i : Fin k ↦ r i ∈ Rout ∧ B.Adj s (r i)).card =
+          (B.neighborFinset s ∩ Rout).card :=
+        Finset.card_bij (fun i _ ↦ r i)
+          (fun i hi ↦ Finset.mem_inter.mpr ⟨(B.mem_neighborFinset s _).mpr
+            (Finset.mem_filter.mp hi).2.2, (Finset.mem_filter.mp hi).2.1⟩)
+          (fun _ _ _ _ h ↦ hr_inj h)
+          (fun y hy ↦ by
+            obtain ⟨hyN, hyR⟩ := Finset.mem_inter.mp hy
+            have hyR' : y ∈ R := (Finset.mem_sdiff.mp hyR).1
+            rw [hR_eq_img] at hyR'; rcases Finset.mem_image.mp hyR' with ⟨i, _, rfl⟩
+            exact ⟨i, Finset.mem_filter.mpr
+              ⟨Finset.mem_univ _, hyR, (B.mem_neighborFinset s _).mp hyN⟩, rfl⟩)
+      have h3 : B.neighborFinset s ∩ Q = B.neighborFinset s ∩ Q₀ := by
+        ext y; simp only [Finset.mem_inter]
+        exact ⟨fun ⟨hN, hQ⟩ ↦ ⟨hN, hQ₀_closed s hsQ₀ y hQ ((B.mem_neighborFinset s y).mp hN)⟩,
+          fun ⟨hN, hQ⟩ ↦ ⟨hN, hQ₀_sub hQ⟩⟩
+      have hsub : B.neighborFinset s ⊆ (B.neighborFinset s ∩ Dset) ∪
+          ((B.neighborFinset s ∩ Rout) ∪ (B.neighborFinset s ∩ Q)) := fun y hy ↦ by
+        rcases hQ_nbr_sub s hsQ y ((B.mem_neighborFinset s y).mp hy) with hyD | hyR | hyQ
+        · exact Finset.mem_union_left _ (Finset.mem_inter.mpr ⟨hy, hyD⟩)
+        · exact Finset.mem_union_right _ (Finset.mem_union_left _ (Finset.mem_inter.mpr ⟨hy, hyR⟩))
+        · exact Finset.mem_union_right _ (Finset.mem_union_right _ (Finset.mem_inter.mpr ⟨hy, hyQ⟩))
+      have hct := Finset.card_le_card hsub
+      have hu1 := Finset.card_union_le (B.neighborFinset s ∩ Dset)
+        ((B.neighborFinset s ∩ Rout) ∪ (B.neighborFinset s ∩ Q))
+      have hu2 := Finset.card_union_le (B.neighborFinset s ∩ Rout) (B.neighborFinset s ∩ Q)
+      have hds := hQ_deg s hsQ; rw [← card_neighborFinset_eq_degree] at hds
+      rw [h3] at hct hu1 hu2; omega
     -- Partition `Iv := {i ∈ Sv | v ∉ pref i}` into `Ihit` (hits `S`) and `J` (disjoint from `S`).
     let Iv : Finset (Fin k) := Sv.filter fun i ↦
       v ∉ ((P i).takeUntil (r i) (hr_supp i)).support
@@ -759,10 +828,10 @@ theorem exists_menger_matching_and_empty_Q_of_threshold [Fintype V] [DecidableEq
     -- and a simple path `K : B.Walk u0 s0` with `B.Adj (dv D hD h0) u0` outside `D.support`,
     -- meeting `S` only at `s0`, every `p ∈ Nv` with `p ≠ h0` has distance `≥ d + 2` from `h0`,
     -- and every `j ∈ J` with `pref j` disjoint from `K.support` has distance `≥ d + 3` from `h0`.
-    have hbridge_N : ∀ (h0 p : ZMod D.length) (s0 u0 : V) (K : B.Walk u0 s0),
+    have hbridge_N_len : ∀ (h0 p : ZMod D.length) (s0 u0 : V) (K : B.Walk u0 s0),
         s0 ∈ S → s0 ≠ v → p ≠ h0 → B.Adj v (dv D hD p) → B.Adj (dv D hD h0) u0 →
         K.IsPath → (∀ z ∈ K.support, z ∉ D.support) → (∀ z ∈ K.support, z ∈ S → z = s0) →
-        d + 2 ≤ (p - h0).val ∧ d + 2 ≤ (h0 - p).val := by
+        d + 2 + K.length ≤ (p - h0).val ∧ d + 2 + K.length ≤ (h0 - p).val := by
       intro h0 p s0 u0 K hs0S hs0v hph0 hvp hh0u hKp hKout hKmeetS
       obtain ⟨Qp, hQp_p, hQp_l, hQp_S⟩ := hS_path s0 hs0S v hvS hs0v
       let L : B.Walk u0 v := K.append Qp
@@ -774,17 +843,22 @@ theorem exists_menger_matching_and_empty_Q_of_threshold [Fintype V] [DecidableEq
         rcases hz with hzk | hzq
         · exact hKout z hzk
         · exact hS_disj_D z (hQp_S z (List.mem_of_mem_tail hzq))
-      have hL_len : d ≤ L.length := by rw [Walk.length_append]; omega
+      have hL_len : d + K.length ≤ L.length := by rw [Walk.length_append]; omega
       have h1 := dv_forward_gap_ge hD hDmax hph0.symm hh0u hvp L hL_path hL_out
       have h2' := dv_forward_gap_ge hD hDmax hph0 hvp.symm hh0u.symm L.reverse hL_path.reverse
         (fun z hz ↦ hL_out z (by rwa [Walk.support_reverse, List.mem_reverse] at hz))
       rw [Walk.length_reverse] at h2'
       omega
-    have hbridge_J : ∀ (h0 : ZMod D.length) (s0 u0 : V) (K : B.Walk u0 s0) (j : Fin k),
+    have hbridge_N : ∀ (h0 p : ZMod D.length) (s0 u0 : V) (K : B.Walk u0 s0),
+        s0 ∈ S → s0 ≠ v → p ≠ h0 → B.Adj v (dv D hD p) → B.Adj (dv D hD h0) u0 →
+        K.IsPath → (∀ z ∈ K.support, z ∉ D.support) → (∀ z ∈ K.support, z ∈ S → z = s0) →
+        d + 2 ≤ (p - h0).val ∧ d + 2 ≤ (h0 - p).val := fun h0 p s0 u0 K a b c d1 e f g h ↦ by
+      have := hbridge_N_len h0 p s0 u0 K a b c d1 e f g h; omega
+    have hbridge_J_len : ∀ (h0 : ZMod D.length) (s0 u0 : V) (K : B.Walk u0 s0) (j : Fin k),
         s0 ∈ S → s0 ≠ v → j ∈ J → idxA j ≠ h0 → B.Adj (dv D hD h0) u0 →
         K.IsPath → (∀ z ∈ K.support, z ∉ D.support) → (∀ z ∈ K.support, z ∈ S → z = s0) →
         (∀ z ∈ K.support, z ∉ ((P j).takeUntil (r j) (hr_supp j)).support) →
-        d + 3 ≤ (idxA j - h0).val ∧ d + 3 ≤ (h0 - idxA j).val := by
+        d + 3 + K.length ≤ (idxA j - h0).val ∧ d + 3 + K.length ≤ (h0 - idxA j).val := by
       intro h0 s0 u0 K j hs0S hs0v hj hjh0 hh0u hKp hKout hKmeetS hKdisjJ
       have hjIv : j ∈ Iv := (Finset.mem_sdiff.mp hj).1
       have hj_noS : ∀ z ∈ ((P j).takeUntil (r j) (hr_supp j)).support, z ∉ S := fun z hz hzS ↦
@@ -813,7 +887,7 @@ theorem exists_menger_matching_and_empty_Q_of_threshold [Fintype V] [DecidableEq
           · exact hKout z hzk1
           · exact hS_disj_D z (hQp_S z (List.mem_of_mem_tail hzk2))
         · exact (hLj_s z (List.mem_of_mem_tail hzl)).1
-      have hL_len : d + 1 ≤ L.length := by
+      have hL_len : d + 1 + K.length ≤ L.length := by
         rw [Walk.length_append, Walk.length_append]; omega
       have huj' : B.Adj uj (dv D hD (idxA j)) := by rw [hidxA_eq j]; exact huj
       have h1 := dv_forward_gap_ge hD hDmax hjh0.symm hh0u huj' L hL_path hL_out
@@ -821,6 +895,13 @@ theorem exists_menger_matching_and_empty_Q_of_threshold [Fintype V] [DecidableEq
         (fun z hz ↦ hL_out z (by rwa [Walk.support_reverse, List.mem_reverse] at hz))
       rw [Walk.length_reverse] at h2'
       omega
+    have hbridge_J : ∀ (h0 : ZMod D.length) (s0 u0 : V) (K : B.Walk u0 s0) (j : Fin k),
+        s0 ∈ S → s0 ≠ v → j ∈ J → idxA j ≠ h0 → B.Adj (dv D hD h0) u0 →
+        K.IsPath → (∀ z ∈ K.support, z ∉ D.support) → (∀ z ∈ K.support, z ∈ S → z = s0) →
+        (∀ z ∈ K.support, z ∉ ((P j).takeUntil (r j) (hr_supp j)).support) →
+        d + 3 ≤ (idxA j - h0).val ∧ d + 3 ≤ (h0 - idxA j).val :=
+      fun h0 s0 u0 K j a b c d1 e f g h i ↦ by
+      have := hbridge_J_len h0 s0 u0 K j a b c d1 e f g h i; omega
     -- Case split on `Ihit = ∅` vs `Ihit.Nonempty`!
     by_cases hIhit_empty : Ihit = ∅
     · -- Case 1: `Ihit = ∅`, so `J = Iv`. Find a path in `B - {v}` from `c₀'` to `Dset`.
@@ -862,7 +943,7 @@ theorem exists_menger_matching_and_empty_Q_of_threshold [Fintype V] [DecidableEq
       have hK_raw_path : K_raw.IsPath := hp_fwd_path.takeUntil _
       have hK_raw_meetS : ∀ z ∈ K_raw.support, z ∈ S → z = s_ext := fun z hz hzS ↦
         hp_fwd_meet_S z (Walk.support_takeUntil_subset_support _ _ hz) hzS
-      rcases hw_hit_P with hw_D | ⟨j0, hj0, hw_Pj0⟩
+      by_cases hw_D : w_hit ∈ Dset
       · -- Subcase 1a: `w_hit ∈ Dset`!
         obtain ⟨h0, hh0_eq⟩ := exists_dv_eq hD ((hDset_mem w_hit).mp hw_D)
         have hK_pos : 1 ≤ K_raw.reverse.length := by
@@ -936,118 +1017,58 @@ theorem exists_menger_matching_and_empty_Q_of_threshold [Fintype V] [DecidableEq
           · rw [Finset.card_erase_of_mem hm]; have := Finset.card_pos.mpr ⟨h0, hm⟩; omega
           · rw [Finset.erase_eq_of_notMem hm]; omega
         rw [Finset.card_singleton, hZ'_card] at hbound
-        omega
-      · -- Subcase 1b: `w_hit ∈ (pref j0).support` for some `j0 ∈ J`!
-        let pref0 := (P j0).takeUntil (r j0) (hr_supp j0)
-        let K_comb : B.Walk (a j0) s_ext := (pref0.takeUntil w_hit hw_Pj0).append K_raw.reverse
-        have hK_comb_path : K_comb.IsPath :=
-          walk_append_isPath (((hP_path j0).takeUntil _).takeUntil _) hK_raw_path.reverse
-            fun z hzp hzk ↦ by
-              rw [Walk.support_reverse, List.mem_reverse] at hzk
-              exact hw_hit_first z hzk
-                (Or.inr ⟨j0, hj0, Walk.support_takeUntil_subset_support pref0 hw_Pj0 hzp⟩)
-        have hK_comb_pos : 1 ≤ K_comb.length := by
-          by_contra h0l
-          have heq : a j0 = s_ext := Walk.eq_of_length_eq_zero (p := K_comb) (by omega)
-          exact hS_disj_D s_ext hs_ext_S (heq ▸ (hDset_mem _).mp (Finset.mem_sdiff.mp (ha_WD j0)).1)
-        obtain ⟨u0, hau0, K0, hK0_def⟩ := walk_cons_of_pos K_comb hK_comb_pos
-        have hK0_path : K0.IsPath := (hK0_def ▸ hK_comb_path).of_cons
-        have hK0_in_comb : ∀ z ∈ K0.support, z ∈ K_comb.support ∧ z ≠ a j0 := by
-          intro z hz
-          have hz1 : z ∈ K_comb.support := by
-            rw [hK0_def, Walk.support_cons]; exact List.mem_cons_of_mem _ hz
-          refine ⟨hz1, fun hEq ↦ ?_⟩
-          have hnd := (hK0_def ▸ hK_comb_path).support_nodup
-          rw [Walk.support_cons, List.nodup_cons] at hnd
-          exact hnd.1 (hEq ▸ hz)
-        have hK0_out : ∀ z ∈ K0.support, z ∉ D.support := fun z hz hzD ↦ by
-          have h1 := (hK0_in_comb z hz).1
-          rw [Walk.support_append, List.mem_append] at h1
-          rcases h1 with hzp | hzk
-          · have hzP := Walk.support_takeUntil_subset_support (P j0) (hr_supp j0)
-              (Walk.support_takeUntil_subset_support pref0 hw_Pj0 hzp)
-            exact (hK0_in_comb z hz).2 (hP_meet_D j0 z hzP ((hDset_mem z).mpr hzD))
-          · have hz_raw : z ∈ K_raw.support := by
-              have hmem := List.mem_of_mem_tail hzk
-              rwa [Walk.support_reverse, List.mem_reverse] at hmem
-            have hEq : z = w_hit := hw_hit_first z hz_raw (Or.inl ((hDset_mem z).mpr hzD))
-            have hK_eq : K_raw.reverse.support = w_hit :: K_raw.reverse.support.tail := by
-              have h := (List.cons_head_tail (Walk.support_ne_nil K_raw.reverse)).symm
-              rwa [Walk.head_support] at h
-            have hnd := hK_raw_path.reverse.support_nodup; rw [hK_eq, List.nodup_cons] at hnd
-            exact hnd.1 (hEq ▸ hzk)
-        have hj0_noS : ∀ z ∈ pref0.support, z ∉ S := fun z hz hzS ↦
-          (Finset.mem_sdiff.mp hj0).2
-            (Finset.mem_filter.mpr ⟨(Finset.mem_sdiff.mp hj0).1, z, hz, hzS⟩)
-        have hK0_meetS : ∀ z ∈ K0.support, z ∈ S → z = s_ext := fun z hz hzS ↦ by
-          have h1 := (hK0_in_comb z hz).1
-          rw [Walk.support_append, List.mem_append] at h1
-          rcases h1 with hzp | hzk
-          · exact (hj0_noS z (Walk.support_takeUntil_subset_support pref0 hw_Pj0 hzp) hzS).elim
-          · have hz_raw : z ∈ K_raw.support := by
-              have hmem := List.mem_of_mem_tail hzk
-              rwa [Walk.support_reverse, List.mem_reverse] at hmem
-            exact hK_raw_meetS z hz_raw hzS
-        have hK0_disjJ : ∀ j ∈ J.erase j0, ∀ z ∈ K0.support,
-            z ∉ ((P j).takeUntil (r j) (hr_supp j)).support := fun j hj z hz hzP ↦ by
-          have hne : j ≠ j0 := (Finset.mem_erase.mp hj).1
-          have hjJ : j ∈ J := Finset.mem_of_mem_erase hj
-          have h1 := (hK0_in_comb z hz).1
-          rw [Walk.support_append, List.mem_append] at h1
-          rcases h1 with hzp | hzk
-          · exact List.disjoint_left.mp (hP_disj hne)
-              (Walk.support_takeUntil_subset_support (P j) (hr_supp j) hzP)
-              (Walk.support_takeUntil_subset_support (P j0) (hr_supp j0)
-                (Walk.support_takeUntil_subset_support pref0 hw_Pj0 hzp))
-          · have hz_raw : z ∈ K_raw.support := by
-              have hmem := List.mem_of_mem_tail hzk
-              rwa [Walk.support_reverse, List.mem_reverse] at hmem
-            have hEq := hw_hit_first z hz_raw (Or.inr ⟨j, hjJ, hzP⟩)
-            have hK_eq : K_raw.reverse.support = w_hit :: K_raw.reverse.support.tail := by
-              have h := (List.cons_head_tail (Walk.support_ne_nil K_raw.reverse)).symm
-              rwa [Walk.head_support] at h
-            have hnd := hK_raw_path.reverse.support_nodup; rw [hK_eq, List.nodup_cons] at hnd
-            exact hnd.1 (hEq ▸ hzk)
-        let h0 := idxA j0
-        have hh0u0 : B.Adj (dv D hD h0) u0 := (hidxA_eq j0).symm ▸ hau0
-        let Hset : Finset (ZMod D.length) := {h0}
-        let N' : Finset (ZMod D.length) := Nv.erase h0
-        let Z' : Finset (ZMod D.length) := (J.erase j0).image idxA
-        have hZ'_card : Z'.card = (J.erase j0).card := Finset.card_image_of_injective _ hidxA_inj
-        obtain ⟨hNN, hNZ1, hNZ2, hZN1, hZN2, hZZ3⟩ := h6_spacing v hvQ N' (J.erase j0)
-          (fun p hp ↦ (Finset.mem_filter.mp (Finset.mem_of_mem_erase hp)).2)
-          (fun j hj ↦ by
-            obtain ⟨hjS, hnot⟩ :=
-              Finset.mem_filter.mp (Finset.mem_sdiff.mp (Finset.mem_of_mem_erase hj)).1
-            obtain ⟨h1, h2⟩ := (Finset.mem_filter.mp hjS).2
-            exact ⟨h1, h2, hnot⟩)
-        have hbound := card_add_card_add_hit_le_sub_two_mul hd_pos h2d4 Hset N' Z'
-          (Finset.singleton_nonempty h0)
-          (fun h1 hh1 h2 hh2 hne ↦ by
-            rw [Finset.mem_singleton] at hh1 hh2; exact (hne (hh1.trans hh2.symm)).elim)
-          (fun h hh p hp ↦ by
-            rw [Finset.mem_singleton] at hh; subst h
-            exact hbridge_N h0 p s_ext u0 K0 hs_ext_S hs_ext_ne_v
-              (Finset.mem_erase.mp hp).1
-              (Finset.mem_filter.mp (Finset.mem_of_mem_erase hp)).2
-              hh0u0 hK0_path hK0_out hK0_meetS)
-          (fun h hh q' hq' ↦ by
-            rw [Finset.mem_singleton] at hh; subst h
-            rcases Finset.mem_image.mp hq' with ⟨j, hj, rfl⟩
-            exact hbridge_J h0 s_ext u0 K0 j hs_ext_S hs_ext_ne_v
-              (Finset.mem_of_mem_erase hj)
-              (fun hEq ↦ (Finset.mem_erase.mp hj).1 (hidxA_inj hEq))
-              hh0u0 hK0_path hK0_out hK0_meetS (hK0_disjJ j hj))
-          hNN hNZ1 hNZ2 hZN1 hZN2 hZZ3
-        have hNv_le : Nv.card ≤ N'.card + 1 := by
-          dsimp only [N']
-          by_cases hm : h0 ∈ Nv
-          · rw [Finset.card_erase_of_mem hm]; have := Finset.card_pos.mpr ⟨h0, hm⟩; omega
-          · rw [Finset.erase_eq_of_notMem hm]; omega
-        have hJ_le : J.card ≤ (J.erase j0).card + 1 := by
-          rw [Finset.card_erase_of_mem hj0]; have := Finset.card_pos.mpr ⟨j0, hj0⟩; omega
-        rw [Finset.card_singleton, hZ'_card] at hbound
-        omega
+        by_cases ht_lt : D.length ≤ 2 * q - 3
+        · omega
+        · rcases hS_pref1 with hnoD | hS_all_or_ext
+          · have hNv0 : Nv.card = 0 := Finset.card_eq_zero.mpr
+              (Finset.eq_empty_iff_forall_notMem.mpr
+              fun p hp ↦ hnoD v hvS hv_ne_c₀ p (Finset.mem_filter.mp hp).2)
+            omega
+          · exact false_of_case1a_tight hD hDmax hq (by omega) hd_pos h2d4 hc₀S hvS hv_ne_c₀ rfl
+              hS_sub_Q₀ hQ₀_conn hS_closed_V hQ₀_disj_D
+              (hS'_type.imp (fun h ↦ by omega) (fun h ↦ hS_iso.symm.isVertexConnected_iff.mp h))
+              hS_deg_eq hS_all_or_ext
+              (fun z hz hzD ↦ hRout_not_D z hz ((hDset_mem z).mpr hzD))
+              hP_path hr_supp (fun i z hz hzD ↦ hP_meet_D i z hz ((hDset_mem z).mpr hzD))
+              (fun h ↦ hP_disj h) hidxA_eq hidxA_inj
+              (fun hAll s hsS ↦ by
+                have hEq : B.neighborFinset s ∩ Q₀ = B.neighborFinset s ∩ S := by
+                  ext y; simp only [Finset.mem_inter]
+                  exact ⟨fun ⟨a, b⟩ ↦ ⟨a, hAll y b⟩, fun ⟨a, b⟩ ↦ ⟨a, hS_sub_Q₀ b⟩⟩
+                have := hQ₀_deg_tot s (hS_sub_Q₀ hsS); rwa [hEq] at this)
+              hv_min_all rfl rfl
+              (fun j hj ↦ (Finset.mem_filter.mp (Finset.mem_sdiff.mp hj).1).1)
+              (fun j hj z hz hzS ↦ (Finset.mem_sdiff.mp hj).2
+                (Finset.mem_filter.mpr ⟨(Finset.mem_sdiff.mp hj).1, z, hz, hzS⟩))
+              (fun j hjSv hjnov ↦ Finset.mem_sdiff.mpr
+                ⟨Finset.mem_filter.mpr ⟨hjSv, hjnov⟩, by change j ∉ Ihit; rw [hIhit_empty]; simp⟩)
+              hv_deg_tot (by change Sv.card ≤ J.card + 1; omega)
+              (fun N1 J1 hN1 hJ1 ↦ h6_spacing v hvQ N1 J1
+                (fun p hp ↦ (Finset.mem_filter.mp (hN1 hp)).2)
+                (fun j hj ↦ by
+                  obtain ⟨hjS, hnot⟩ := Finset.mem_filter.mp (Finset.mem_sdiff.mp (hJ1 hj)).1
+                  exact ⟨(Finset.mem_filter.mp hjS).2.1, (Finset.mem_filter.mp hjS).2.2, hnot⟩))
+              hbridge_N_len hbridge_J_len
+              (fun s hsS ↦ hex_pref_leg s (hS_sub_Q hsS))
+              h0 s_ext u0 K0 hs_ext_S hs_ext_ne_v hh0u0 hK0_path hK0_out hK0_meetS hK0_disjJ
+      · -- Subcase 1b: `w_hit ∉ Dset` and `w_hit ∈ (pref j0).support` for some `j0 ∈ J`!
+        obtain ⟨j0, hj0, hw_Pj0⟩ := hw_hit_P.resolve_left hw_D
+        exact false_of_case1b hD hq htq hd_pos h2d4 hs_ext_S hs_ext_ne_v
+          (fun h ↦ hw_D ((hDset_mem _).mpr h)) K_raw hK_raw_path hK_raw_meetS
+          (fun i ↦ (hDset_mem _).mp (Finset.mem_sdiff.mp (ha_WD i)).1)
+          hP_path hr_supp (fun i z hz hzD ↦ hP_meet_D i z hz ((hDset_mem z).mpr hzD))
+          (fun h ↦ hP_disj h) hidxA_eq hidxA_inj
+          (fun p hp ↦ (Finset.mem_filter.mp hp).2) hj0 hw_Pj0
+          (fun j hj z hz hzS ↦ (Finset.mem_sdiff.mp hj).2
+            (Finset.mem_filter.mpr ⟨(Finset.mem_sdiff.mp hj).1, z, hz, hzS⟩))
+          (fun z hz h ↦ hw_hit_first z hz (h.imp (hDset_mem z).mpr id))
+          (by change q ≤ d + Nv.card + J.card; omega)
+          (fun N1 J1 hN1 hJ1 ↦ h6_spacing v hvQ N1 J1
+            (fun p hp ↦ (Finset.mem_filter.mp (hN1 hp)).2)
+            (fun j hj ↦ by
+              obtain ⟨hjS, hnot⟩ := Finset.mem_filter.mp (Finset.mem_sdiff.mp (hJ1 hj)).1
+              exact ⟨(Finset.mem_filter.mp hjS).2.1, (Finset.mem_filter.mp hjS).2.2, hnot⟩))
+          hbridge_N_len hbridge_J_len
     · -- Case 2: `Ihit.Nonempty`!
       have hIhit_ne : Ihit.Nonempty := Finset.nonempty_iff_ne_empty.mpr hIhit_empty
       -- For every `i ∈ Ihit`, extract the prefix of `pref i` up to its first hit `s_i ∈ S \ {v}`.
@@ -1201,13 +1222,120 @@ theorem exists_menger_matching_and_empty_Q_of_threshold [Fintype V] [DecidableEq
             dsimp only [d] at hd1; omega
         have hbound := card_add_card_add_hit_le_sub_two_mul hd_pos h2d4 Hset N' Z'
           hH_ne hHH hHN hHZ hNN hNZ1 hNZ2 hZN1 hZN2 hZZ3
-        omega
+        by_cases ht_lt : D.length ≤ 2 * q - 3
+        · omega
+        · have hPair_adj : S = {c₀'.1, v} ∧ B.Adj c₀'.1 v := by
+            rcases hS'_type with ⟨hS'2, u', hu'S', hu'ne, hcu'⟩ | hS'_2conn
+            · have hPair : S = {c₀'.1, v} :=
+                (Finset.eq_of_subset_of_card_le (s := {c₀'.1, v}) (t := S) (fun z hz ↦ by
+                  simp only [Finset.mem_insert, Finset.mem_singleton] at hz
+                  rcases hz with rfl | rfl
+                  · exact hc₀S
+                  · exact hvS)
+                  (by rw [Finset.card_pair hv_ne_c₀.symm, hS_card, hS'2])).symm
+              have hu'in : u'.1 ∈ S := Finset.mem_image.mpr ⟨u', hu'S', rfl⟩
+              rw [hPair, Finset.mem_insert, Finset.mem_singleton] at hu'in
+              have hu'eq : u'.1 = v := hu'in.resolve_left fun h ↦ hu'ne (Subtype.ext h)
+              exact ⟨hPair, hu'eq ▸ hcu'⟩
+            · exfalso
+              have hS2 := hS_iso.symm.isVertexConnected_iff.mp hS'_2conn
+              have : Nontrivial (S : Set V) :=
+                ⟨⟨⟨v, hvS⟩, ⟨c₀'.1, hc₀S⟩, fun h ↦ hv_ne_c₀ (congrArg Subtype.val h)⟩⟩
+              have hdeg2 : 2 ≤ (B.induce (S : Set V)).degree ⟨v, hvS⟩ := by
+                exact_mod_cast hS2.isEdgeConnected.le_degree (u := ⟨v, hvS⟩)
+              rw [hS_deg_eq ⟨v, hvS⟩] at hdeg2; dsimp only at hdeg2; dsimp only [d] at hd1; omega
+          rcases hS_pref2 with hnoD | hS_all | h2c | hv2
+          · have hNv0 : Nv.card = 0 := Finset.card_eq_zero.mpr
+              (Finset.eq_empty_iff_forall_notMem.mpr
+              fun p hp ↦ hnoD v hvS hv_ne_c₀ p (Finset.mem_filter.mp hp).2)
+            omega
+          · obtain ⟨i0, hi0_eq⟩ := Finset.card_eq_one.mp (by omega : Ihit.card = 1)
+            exact false_of_case2a_tight hD hDmax hq (by omega) hv_ne_c₀ hPair_adj.2 hPair_adj.1
+              hS_sub_Q₀ hQ₀_conn hS_closed_V hQ₀_disj_D
+              (fun x hx hxr ↦ (hQ_out x (hQ₀_sub hx)).2 (Finset.mem_sdiff.mp hxr).1)
+              (fun z hz hzD ↦ hRout_not_D z hz ((hDset_mem z).mpr hzD))
+              hP_path hr_supp (fun i z hz hzD ↦ hP_meet_D i z hz ((hDset_mem z).mpr hzD))
+              (fun h ↦ hP_disj h) hidxA_eq hidxA_inj (Or.inl hS_all) hQ₀_deg_tot rfl rfl rfl hi0_eq
+              (Finset.filter_subset _ Iv) rfl rfl rfl rfl
+              (fun j hj z hz hzS ↦ (Finset.mem_sdiff.mp hj).2
+                (Finset.mem_filter.mpr ⟨(Finset.mem_sdiff.mp hj).1, z, hz, hzS⟩))
+              (by change q + 1 ≤ 1 + Nv.card + Sv.card; omega) hSv_le_Iv
+              (fun h hh p hp ↦ by have := hHN h hh p hp; omega)
+              (fun h hh q' hq' ↦ by have := hHZ h hh q' hq'; omega)
+              (fun x hx ↦ h6_spacing x (hQ₀_sub hx))
+              (fun h0 p s0 u0 K a b c d1 e f g h ↦ by
+                have := hbridge_N_len h0 p s0 u0 K a b c d1 e f g h; omega)
+              (fun h0 s0 u0 K j a b c d1 e f g h i ↦ by
+                have := hbridge_J_len h0 s0 u0 K j a b c d1 e f g h i; omega)
+              hex_hit_leg (fun s hsQ₀ ↦ hex_pref_leg s (hQ₀_sub hsQ₀))
+          · exfalso
+            have : Nontrivial (S : Set V) :=
+              ⟨⟨⟨v, hvS⟩, ⟨c₀'.1, hc₀S⟩, fun h ↦ hv_ne_c₀ (congrArg Subtype.val h)⟩⟩
+            have hdeg2 : 2 ≤ (B.induce (S : Set V)).degree ⟨v, hvS⟩ := by
+              exact_mod_cast h2c.isEdgeConnected.le_degree (u := ⟨v, hvS⟩)
+            rw [hS_deg_eq ⟨v, hvS⟩] at hdeg2; dsimp only at hdeg2; dsimp only [d] at hd1; omega
+          · obtain ⟨i0, hi0_eq⟩ := Finset.card_eq_one.mp (by omega : Ihit.card = 1)
+            exact false_of_case2a_tight hD hDmax hq (by omega) hv_ne_c₀ hPair_adj.2 hPair_adj.1
+              hS_sub_Q₀ hQ₀_conn hS_closed_V hQ₀_disj_D
+              (fun x hx hxr ↦ (hQ_out x (hQ₀_sub hx)).2 (Finset.mem_sdiff.mp hxr).1)
+              (fun z hz hzD ↦ hRout_not_D z hz ((hDset_mem z).mpr hzD))
+              hP_path hr_supp (fun i z hz hzD ↦ hP_meet_D i z hz ((hDset_mem z).mpr hzD))
+              (fun h ↦ hP_disj h) hidxA_eq hidxA_inj (Or.inr hv2) hQ₀_deg_tot rfl rfl rfl hi0_eq
+              (Finset.filter_subset _ Iv) rfl rfl rfl rfl
+              (fun j hj z hz hzS ↦ (Finset.mem_sdiff.mp hj).2
+                (Finset.mem_filter.mpr ⟨(Finset.mem_sdiff.mp hj).1, z, hz, hzS⟩))
+              (by change q + 1 ≤ 1 + Nv.card + Sv.card; omega) hSv_le_Iv
+              (fun h hh p hp ↦ by have := hHN h hh p hp; omega)
+              (fun h hh q' hq' ↦ by have := hHZ h hh q' hq'; omega)
+              (fun x hx ↦ h6_spacing x (hQ₀_sub hx))
+              (fun h0 p s0 u0 K a b c d1 e f g h ↦ by
+                have := hbridge_N_len h0 p s0 u0 K a b c d1 e f g h; omega)
+              (fun h0 s0 u0 K j a b c d1 e f g h i ↦ by
+                have := hbridge_J_len h0 s0 u0 K j a b c d1 e f g h i; omega)
+              hex_hit_leg (fun s hsQ₀ ↦ hex_pref_leg s (hQ₀_sub hsQ₀))
       · -- Subcase 2b: `2 ≤ d`!
         have hd2 : 2 ≤ d := by omega
+        have hS_2conn : (B.induce (S : Set V)).IsVertexConnected 2 := by
+          rcases hS'_type with ⟨hS'2, _, _, _, _⟩ | h2c
+          · exfalso
+            have hlt := (B.induce (S : Set V)).degree_lt_card_verts ⟨v, hvS⟩
+            rw [hS_deg_eq ⟨v, hvS⟩] at hlt
+            have hcardS : Fintype.card (S : Set V) = S.card := by simp
+            rw [hcardS, hS_card, hS'2] at hlt; dsimp only at hlt; dsimp only [d] at hd2; omega
+          · exact hS_iso.symm.isVertexConnected_iff.mp h2c
+        have hS_deg_tot_all : (∀ x ∈ Q₀, x ∈ S) → ∀ s ∈ S,
+            q + 1 ≤ (B.neighborFinset s ∩ S).card +
+              (Finset.univ.filter fun p ↦ B.Adj s (dv D hD p)).card +
+              (Finset.univ.filter fun i : Fin k ↦ r i ∈ Rout ∧ B.Adj s (r i)).card :=
+          fun hAll s hsS ↦ by
+            have hEq : B.neighborFinset s ∩ Q₀ = B.neighborFinset s ∩ S := by
+              ext y; simp only [Finset.mem_inter]
+              exact ⟨fun ⟨a, b⟩ ↦ ⟨a, hAll y b⟩, fun ⟨a, b⟩ ↦ ⟨a, hS_sub_Q₀ b⟩⟩
+            have := hQ₀_deg_tot s (hS_sub_Q₀ hsS); rwa [hEq] at this
         by_cases hNZ_ne : N'.Nonempty ∨ Z'.Nonempty
         · have hstrong := card_add_card_le_sub_of_hit_ge_two hd2 h2d4 Hset N' Z'
             hH_ne hNZ_ne hHH hHN hHZ hNN hNZ1 hNZ2 hZN1 hZN2 hZZ3
-          omega
+          by_cases ht_lt : D.length ≤ 2 * q - 3
+          · omega
+          · rcases hS_pref1 with hnoD | hS_all_or_ext
+            · have hNv0 : Nv.card = 0 := Finset.card_eq_zero.mpr
+                (Finset.eq_empty_iff_forall_notMem.mpr
+                fun p hp ↦ hnoD v hvS hv_ne_c₀ p (Finset.mem_filter.mp hp).2)
+              have := hH_ne.card_pos; omega
+            · exact false_of_case2b_nz_tight hD hDmax hq (by omega) hd2 h2d4
+                hc₀S hvS hv_ne_c₀
+                hS_sub_Q₀ hQ₀_conn hS_closed_V hQ₀_disj_D hS_2conn hS_deg_eq hS_all_or_ext
+                (fun x hx hxr ↦ (hQ_out x (hS_sub_Q hx)).2 (Finset.mem_sdiff.mp hxr).1)
+                (fun z hz hzD ↦ hRout_not_D z hz ((hDset_mem z).mpr hzD))
+                hP_path hr_supp (fun i z hz hzD ↦ hP_meet_D i z hz ((hDset_mem z).mpr hzD))
+                (fun h ↦ hP_disj h) hidxA_eq hidxA_inj hS_deg_tot_all hv_min_all
+                rfl rfl rfl rfl rfl rfl
+                hIhit_ne (Finset.filter_subset _ Iv) rfl
+                (fun j hj z hz hzS ↦ (Finset.mem_sdiff.mp hj).2
+                  (Finset.mem_filter.mpr ⟨(Finset.mem_sdiff.mp hj).1, z, hz, hzS⟩))
+                hNZ_ne hv_deg_tot hSv_le_Iv hHH hHN hHZ hNN hNZ1 hNZ2 hZN1 hZN2 hZZ3
+                hS_path hbridge_N_len hbridge_J_len hex_hit_leg
+                (fun s hsS ↦ hex_pref_leg s (hS_sub_Q hsS))
         · -- `N' = ∅` and `Z' = ∅`!
           have hN'_empty : N' = ∅ := Finset.not_nonempty_iff_eq_empty.mp fun h ↦ hNZ_ne (Or.inl h)
           have hZ'_empty : Z' = ∅ := Finset.not_nonempty_iff_eq_empty.mp fun h ↦ hNZ_ne (Or.inr h)
@@ -1227,234 +1355,87 @@ theorem exists_menger_matching_and_empty_Q_of_threshold [Fintype V] [DecidableEq
               omega
             -- Check whether `Sv \ Iv` is empty or nonempty (`∃ i*, v ∈ (pref i*).support`).
             by_cases hSv_eq : Sv.card ≤ Iv.card
-            · omega
+            · by_cases ht_lt : D.length ≤ 2 * q - 3
+              · omega
+              · rcases hS_pref1 with hnoD | hS_all_or_ext
+                · have hNv0 : Nv.card = 0 := Finset.card_eq_zero.mpr
+                    (Finset.eq_empty_iff_forall_notMem.mpr
+                      fun p hp ↦ hnoD v hvS hv_ne_c₀ p (Finset.mem_filter.mp hp).2)
+                  omega
+                · have hex_hit_leg_nor : ∀ i ∈ Ihit, ∃ (s_i u_i : V) (K_i : B.Walk u_i s_i),
+                      s_i ∈ S ∧ s_i ≠ v ∧ B.Adj (dv D hD (idxA i)) u_i ∧ K_i.IsPath ∧
+                      (∀ z ∈ K_i.support, z ∉ D.support) ∧
+                      (∀ z ∈ K_i.support, z ∈ S → z = s_i) ∧
+                      (∀ z ∈ K_i.support, z ∈ ((P i).takeUntil (r i) (hr_supp i)).support) ∧
+                      r i ∉ K_i.support := fun i hi ↦ by
+                    obtain ⟨hiIv, hhit⟩ := Finset.mem_filter.mp hi
+                    obtain ⟨hiSv, hi_nov⟩ := Finset.mem_filter.mp hiIv
+                    have hriR : r i ∈ Rout := (Finset.mem_filter.mp hiSv).2.1
+                    let prefi := (P i).takeUntil (r i) (hr_supp i)
+                    obtain ⟨s_i, hs_supp, hs_S, hs_first⟩ :=
+                      exists_first_mem_walk prefi (fun z ↦ z ∈ S) hhit
+                    have hs_ne_v : s_i ≠ v := fun h ↦ hi_nov (h ▸ hs_supp)
+                    let K_raw := prefi.takeUntil s_i hs_supp
+                    have hK_raw_p : K_raw.IsPath := ((hP_path i).takeUntil _).takeUntil _
+                    have hK_pos : 1 ≤ K_raw.length := by
+                      by_contra h0l
+                      exact hS_disj_D s_i hs_S
+                        ((Walk.eq_of_length_eq_zero (p := K_raw) (by omega)) ▸
+                        (hDset_mem _).mp (Finset.mem_sdiff.mp (ha_WD i)).1)
+                    obtain ⟨u_i, hau_i, K_i, hKi_def⟩ := walk_cons_of_pos K_raw hK_pos
+                    have hKi_in : ∀ z ∈ K_i.support, z ∈ K_raw.support ∧ z ≠ a i := fun z hz ↦ by
+                      have hz1 : z ∈ K_raw.support := by
+                        rw [hKi_def, Walk.support_cons]; exact List.mem_cons_of_mem _ hz
+                      refine ⟨hz1, fun hEq ↦ ?_⟩
+                      have hnd := (hKi_def ▸ hK_raw_p).support_nodup
+                      rw [Walk.support_cons, List.nodup_cons] at hnd; exact hnd.1 (hEq ▸ hz)
+                    refine ⟨s_i, u_i, K_i, hs_S, hs_ne_v, (hidxA_eq i).symm ▸ hau_i,
+                      (hKi_def ▸ hK_raw_p).of_cons,
+                      fun z hz hzD ↦ (hKi_in z hz).2 (hP_meet_D i z
+                        (Walk.support_takeUntil_subset_support (P i) (hr_supp i)
+                          (Walk.support_takeUntil_subset_support prefi hs_supp (hKi_in z hz).1))
+                        ((hDset_mem z).mpr hzD)),
+                      fun z hz hzS ↦ hs_first z (hKi_in z hz).1 hzS,
+                      fun z hz ↦
+                        Walk.support_takeUntil_subset_support prefi hs_supp (hKi_in z hz).1,
+                      fun hrK ↦ ?_⟩
+                    have hnd := ((hP_path i).takeUntil (hr_supp i)).support_nodup
+                    have hsp := Walk.take_spec prefi hs_supp
+                    have hsupp : prefi.support =
+                        K_raw.support ++ (prefi.dropUntil s_i hs_supp).support.tail := by
+                      conv_lhs => rw [← hsp, Walk.support_append]
+                    rw [hsupp, List.nodup_append] at hnd
+                    have hrend := (prefi.dropUntil s_i hs_supp).end_mem_support
+                    have hcons := (List.cons_head_tail
+                      (Walk.support_ne_nil (prefi.dropUntil s_i hs_supp))).symm
+                    rw [Walk.head_support] at hcons; rw [hcons, List.mem_cons] at hrend
+                    rcases hrend with hEq | htail
+                    · exact (hQ_out s_i (hS_sub_Q hs_S)).2
+                        (hEq ▸ (Finset.mem_sdiff.mp hriR).1)
+                    · exact hnd.2.2 (r i) (hKi_in (r i) hrK).1 (r i) htail rfl
+                  exact false_of_case2b_empty_tight hD hDmax hq (by omega) hd2 h2d4
+                    hc₀S hvS hv_ne_c₀
+                    hS_sub_Q₀ hQ₀_conn hS_closed_V hQ₀_disj_D hS_2conn hS_deg_eq hS_all_or_ext
+                    (fun z hz hzD ↦ hRout_not_D z hz ((hDset_mem z).mpr hzD))
+                    (fun z hz hzS ↦ (hQ_out z (hS_sub_Q hzS)).2 (Finset.mem_sdiff.mp hz).1)
+                    hP_path hr_supp (fun i z hz hzD ↦ hP_meet_D i z hz ((hDset_mem z).mpr hzD))
+                    (fun h ↦ hP_disj h) hidxA_eq hidxA_inj hS_deg_tot_all hv_min_all rfl rfl rfl hH2
+                    (fun i hi ↦ (Finset.mem_filter.mp (Finset.mem_filter.mp hi).1).1)
+                    (fun i hi ↦ (Finset.mem_filter.mp (Finset.mem_filter.mp hi).1).2)
+                    (Finset.sdiff_eq_empty_iff_subset.mp hN'_empty)
+                    (by have : J.card = 0 := by rw [← hZ'_card, hZ'_0]
+                        change Sv.card ≤ Ihit.card; omega)
+                    hv_deg_tot hHH hS_path hex_hit_leg_nor
+                    (fun s hsS ↦ hex_pref_leg s (hS_sub_Q hsS))
             · -- `Sv \ Iv` is nonempty: pick `i* ∈ Sv \ Iv` (`v ∈ (pref i*).support`).
-              have hdiff_ne : (Sv \ Iv).Nonempty := by
-                rw [Finset.nonempty_iff_ne_empty]
-                intro hemp
-                have : (Sv \ Iv).card + Iv.card = Sv.card :=
-                  Finset.card_sdiff_add_card_eq_card (Finset.filter_subset _ Sv)
-                rw [hemp, Finset.card_empty] at this
-                omega
-              obtain ⟨istar, histar⟩ := hdiff_ne
-              have histar_Sv : istar ∈ Sv := (Finset.mem_sdiff.mp histar).1
-              have histar_notIv : istar ∉ Iv := (Finset.mem_sdiff.mp histar).2
-              have hv_in_pref : v ∈ ((P istar).takeUntil (r istar) (hr_supp istar)).support := by
-                by_contra hnot
-                exact histar_notIv (Finset.mem_filter.mpr ⟨histar_Sv, hnot⟩)
-              let pref_s := ((P istar).takeUntil (r istar) (hr_supp istar)).takeUntil v hv_in_pref
-              have hpref_s_path : pref_s.IsPath := ((hP_path istar).takeUntil _).takeUntil _
-              have hpref_s_pos : 1 ≤ pref_s.length := by
-                by_contra h0l
-                have heq : a istar = v := Walk.eq_of_length_eq_zero (p := pref_s) (by omega)
-                exact (hQ_out v hvQ).1 (heq ▸ (Finset.mem_sdiff.mp (ha_WD istar)).1)
-              have histar_notH : idxA istar ∉ Hset := by
-                intro hm
-                rcases Finset.mem_image.mp hm with ⟨i, hi, hiEq⟩
-                have := hidxA_inj hiEq
-                exact histar_notIv (this ▸ (Finset.mem_filter.mp hi).1)
-              by_cases hlen1 : pref_s.length = 1
-              · -- `B.Adj (a istar) v`, so `idxA istar ∈ Nv \ H = N'`, contradicting `N' = ∅`!
-                obtain ⟨u1, hau1, tail1, hdef1⟩ := walk_cons_of_pos pref_s hpref_s_pos
-                have htail0 : tail1.length = 0 := by rw [hdef1, Walk.length_cons] at hlen1; omega
-                have hu1v : u1 = v := Walk.eq_of_length_eq_zero htail0
-                have hv_adj : B.Adj v (dv D hD (idxA istar)) := by
-                  rw [hidxA_eq istar]; exact (hu1v ▸ hau1).symm
-                have hmemN' : idxA istar ∈ N' :=
-                  Finset.mem_sdiff.mpr ⟨Finset.mem_filter.mpr ⟨Finset.mem_univ _, hv_adj⟩,
-                    histar_notH⟩
-                rw [hN'_empty] at hmemN'
-                exact Finset.notMem_empty _ hmemN'
-              · -- `2 ≤ pref_s.length`: `pref_s` either hits `S \ {v}` (new element of `H`!)
-                -- or avoids `S \ {v}` (new `Z`-vertex); either way yields a contradiction.
-                -- or `2 * d + 4 * H.card ≤ t`, giving a contradiction!
-                by_cases hhit_sv : ∃ z ∈ pref_s.support, z ∈ S ∧ z ≠ v
-                · -- Add `idxA istar` to `Hset`: `(Hset.card + 1) * (d + 2) ≤ t`!
-                  obtain ⟨s_st, hs_supp, ⟨hs_S, hs_ne_v⟩, hs_first⟩ :=
-                    exists_first_mem_walk pref_s (fun z ↦ z ∈ S ∧ z ≠ v) hhit_sv
-                  let K_raw := pref_s.takeUntil s_st hs_supp
-                  have hK_raw_path : K_raw.IsPath := hpref_s_path.takeUntil _
-                  have hK_pos : 1 ≤ K_raw.length := by
-                    by_contra h0l
-                    have heq : a istar = s_st := Walk.eq_of_length_eq_zero (p := K_raw) (by omega)
-                    exact hS_disj_D s_st hs_S
-                      (heq ▸ (hDset_mem _).mp (Finset.mem_sdiff.mp (ha_WD istar)).1)
-                  obtain ⟨u_st, hau_st, K_st, hKst_def⟩ := walk_cons_of_pos K_raw hK_pos
-                  have hKst_path : K_st.IsPath := (hKst_def ▸ hK_raw_path).of_cons
-                  have hKst_in_raw : ∀ z ∈ K_st.support, z ∈ K_raw.support ∧ z ≠ a istar := by
-                    intro z hz
-                    have hz1 : z ∈ K_raw.support := by
-                      rw [hKst_def, Walk.support_cons]; exact List.mem_cons_of_mem _ hz
-                    refine ⟨hz1, fun hEq ↦ ?_⟩
-                    have hnd := (hKst_def ▸ hK_raw_path).support_nodup
-                    rw [Walk.support_cons, List.nodup_cons] at hnd
-                    exact hnd.1 (hEq ▸ hz)
-                  have hKst_no_v : v ∉ K_st.support := fun hvm ↦ by
-                    have hv_raw := (hKst_in_raw v hvm).1
-                    have hnd_app : (K_raw.append (pref_s.dropUntil s_st hs_supp)).IsPath := by
-                      rwa [Walk.take_spec pref_s hs_supp]
-                    rw [Walk.isPath_def, Walk.support_append, List.nodup_append] at hnd_app
-                    have hdrop_eq : (pref_s.dropUntil s_st hs_supp).support =
-                        s_st :: (pref_s.dropUntil s_st hs_supp).support.tail := by
-                      have h := (List.cons_head_tail
-                        (Walk.support_ne_nil (pref_s.dropUntil s_st hs_supp))).symm
-                      rwa [Walk.head_support] at h
-                    have hv_drop := (pref_s.dropUntil s_st hs_supp).end_mem_support
-                    rw [hdrop_eq, List.mem_cons] at hv_drop
-                    rcases hv_drop with hEq | hv_tail
-                    · exact hs_ne_v hEq.symm
-                    · exact hnd_app.2.2 v hv_raw v hv_tail rfl
-                  have hKst_meetS : ∀ z ∈ K_st.support, z ∈ S → z = s_st := fun z hz hzS ↦
-                    hs_first z (hKst_in_raw z hz).1 ⟨hzS, fun hEq ↦ hKst_no_v (hEq ▸ hz)⟩
-                  have hKst_inP : ∀ z ∈ K_st.support, z ∈ (P istar).support := fun z hz ↦
-                    Walk.support_takeUntil_subset_support (P istar) (hr_supp istar)
-                      (Walk.support_takeUntil_subset_support _ hv_in_pref
-                        (Walk.support_takeUntil_subset_support pref_s hs_supp (hKst_in_raw z hz).1))
-                  have hKst_out : ∀ z ∈ K_st.support, z ∉ D.support := fun z hz hzD ↦
-                    (hKst_in_raw z hz).2 (hP_meet_D istar z (hKst_inP z hz) ((hDset_mem z).mpr hzD))
-                  let H2 : Finset (ZMod D.length) := insert (idxA istar) Hset
-                  have hH2_card : H2.card = Hset.card + 1 :=
-                    Finset.card_insert_of_notMem histar_notH
-                  have hHH2 : ∀ h1 ∈ H2, ∀ h2 ∈ H2, h1 ≠ h2 → d + 2 ≤ (h2 - h1).val := by
-                    have hpair : ∀ (i : Fin k), i ∈ Ihit →
-                        d + 2 ≤ (idxA i - idxA istar).val ∧ d + 2 ≤ (idxA istar - idxA i).val := by
-                      intro i hi
-                      have hne : i ≠ istar := fun h ↦ histar_notIv (h ▸ (Finset.mem_filter.mp hi).1)
-                      obtain ⟨s_i, u_i, K_i, hs_iS, _, hu_i, hKp, hKout, hKmS, hKinP⟩ :=
-                        hex_hit_leg i hi
-                      have hs_ne : s_st ≠ s_i := fun hEq ↦
-                        List.disjoint_left.mp (hP_disj hne.symm)
-                          (hKst_inP s_st K_st.end_mem_support)
-                          (Walk.support_takeUntil_subset_support _ _
-                            (hKinP s_st (hEq ▸ K_i.end_mem_support)))
-                      obtain ⟨Qp, hQp_p, hQp_l, hQp_S⟩ := hS_path s_st hs_S s_i hs_iS hs_ne
-                      let KQ : B.Walk u_st s_i := K_st.append Qp
-                      have hKQ_path : KQ.IsPath :=
-                        walk_append_isPath hKst_path hQp_p fun z hzk hzq ↦
-                          hKst_meetS z hzk (hQp_S z hzq)
-                      let L : B.Walk u_st u_i := KQ.append K_i.reverse
-                      have hL_path : L.IsPath :=
-                        walk_append_isPath hKQ_path hKp.reverse fun z hzk hzKi ↦ by
-                          rw [Walk.support_reverse, List.mem_reverse] at hzKi
-                          rw [Walk.support_append, List.mem_append] at hzk
-                          rcases hzk with hz1 | hz2
-                          · exact (List.disjoint_left.mp (hP_disj hne.symm) (hKst_inP z hz1)
-                              (Walk.support_takeUntil_subset_support _ _ (hKinP z hzKi))).elim
-                          · exact hKmS z hzKi (hQp_S z (List.mem_of_mem_tail hz2))
-                      have hL_out : ∀ z ∈ L.support, z ∉ D.support := by
-                        intro z hz
-                        rw [Walk.support_append, List.mem_append] at hz
-                        rcases hz with hzk | hzk2
-                        · rw [Walk.support_append, List.mem_append] at hzk
-                          rcases hzk with hz1 | hz2
-                          · exact hKst_out z hz1
-                          · exact hS_disj_D z (hQp_S z (List.mem_of_mem_tail hz2))
-                        · have hm := List.mem_of_mem_tail hzk2
-                          rw [Walk.support_reverse, List.mem_reverse] at hm
-                          exact hKout z hm
-                      have h1 := dv_forward_gap_ge hD hDmax (fun h ↦ hne (hidxA_inj h.symm))
-                        ((hidxA_eq istar).symm ▸ hau_st) hu_i.symm L hL_path hL_out
-                      have h2' := dv_forward_gap_ge hD hDmax (fun h ↦ hne (hidxA_inj h))
-                        hu_i ((hidxA_eq istar).symm ▸ hau_st).symm L.reverse hL_path.reverse
-                        (fun z hz ↦ hL_out z
-                          (by rwa [Walk.support_reverse, List.mem_reverse] at hz))
-                      rw [Walk.length_append, Walk.length_append, Walk.length_reverse] at h1
-                      rw [Walk.length_reverse, Walk.length_append, Walk.length_append,
-                        Walk.length_reverse] at h2'
-                      omega
-                    intro h1 hh1 h2 hh2 hne
-                    rw [Finset.mem_insert] at hh1 hh2
-                    rcases hh1 with rfl | hh1' <;> rcases hh2 with rfl | hh2'
-                    · exact (hne rfl).elim
-                    · rcases Finset.mem_image.mp hh2' with ⟨i, hi, rfl⟩
-                      exact (hpair i hi).1
-                    · rcases Finset.mem_image.mp hh1' with ⟨i, hi, rfl⟩
-                      exact (hpair i hi).2
-                    · exact hHH h1 hh1' h2 hh2' hne
-                  have hpack2 := card_hit_mul_le_of_spacing hd_pos h2d4 H2 ∅ ∅
-                    (Finset.insert_nonempty _ _) hHH2
-                    (by simp) (by simp) (by simp) (by simp) (by simp) (by simp) (by simp) (by simp)
-                  rw [hH2_card] at hpack2
-                  have hmul2 : (Hset.card + 1) * (d + 2) = Hset.card * (d + 2) + d + 2 := by ring
-                  omega
-                · -- `pref_s` avoids `S \ {v}` with `2 ≤ pref_s.length`: `Z`-vertex.
-                  obtain ⟨u_st, hau_st, tail_st, hst_def⟩ := walk_cons_of_pos pref_s hpref_s_pos
-                  have htail_path : tail_st.IsPath := (hst_def ▸ hpref_s_path).of_cons
-                  have htail_len : 1 ≤ tail_st.length := by
-                    rw [hst_def, Walk.length_cons] at hlen1; omega
-                  have htail_in : ∀ z ∈ tail_st.support, z ∈ pref_s.support ∧ z ≠ a istar := by
-                    intro z hz
-                    have hz1 : z ∈ pref_s.support := by
-                      rw [hst_def, Walk.support_cons]; exact List.mem_cons_of_mem _ hz
-                    refine ⟨hz1, fun hEq ↦ ?_⟩
-                    have hnd := (hst_def ▸ hpref_s_path).support_nodup
-                    rw [Walk.support_cons, List.nodup_cons] at hnd
-                    exact hnd.1 (hEq ▸ hz)
-                  have htail_noS : ∀ z ∈ tail_st.support, z ∈ S → z = v := fun z hz hzS ↦ by
-                    by_contra hne
-                    exact hhit_sv ⟨z, (htail_in z hz).1, hzS, hne⟩
-                  have htail_out : ∀ z ∈ tail_st.support, z ∉ D.support := fun z hz hzD ↦
-                    (htail_in z hz).2 (hP_meet_D istar z
-                      (Walk.support_takeUntil_subset_support (P istar) (hr_supp istar)
-                        (Walk.support_takeUntil_subset_support _ hv_in_pref (htail_in z hz).1))
-                      ((hDset_mem z).mpr hzD))
-                  have hHZ_st : ∀ h ∈ Hset,
-                      d + 3 ≤ (idxA istar - h).val ∧ d + 3 ≤ (h - idxA istar).val := by
-                    intro h hh
-                    rcases Finset.mem_image.mp hh with ⟨i, hi, rfl⟩
-                    have hne : i ≠ istar := fun hEq ↦
-                      histar_notIv (hEq ▸ (Finset.mem_filter.mp hi).1)
-                    obtain ⟨s_i, u_i, K_i, hs_iS, hs_iv, hu_i, hKp, hKout, hKmS, hKinP⟩ :=
-                      hex_hit_leg i hi
-                    obtain ⟨Qp, hQp_p, hQp_l, hQp_S⟩ := hS_path s_i hs_iS v hvS hs_iv
-                    let KQ : B.Walk u_i v := K_i.append Qp
-                    have hKQ_path : KQ.IsPath :=
-                      walk_append_isPath hKp hQp_p fun z hzk hzq ↦ hKmS z hzk (hQp_S z hzq)
-                    let L : B.Walk u_i u_st := KQ.append tail_st.reverse
-                    have hL_path : L.IsPath :=
-                      walk_append_isPath hKQ_path htail_path.reverse fun z hzk hzt ↦ by
-                        rw [Walk.support_reverse, List.mem_reverse] at hzt
-                        rw [Walk.support_append, List.mem_append] at hzk
-                        rcases hzk with hz1 | hz2
-                        · exact (List.disjoint_left.mp (hP_disj hne)
-                            (Walk.support_takeUntil_subset_support _ _ (hKinP z hz1))
-                            (Walk.support_takeUntil_subset_support (P istar) (hr_supp istar)
-                              (Walk.support_takeUntil_subset_support _ hv_in_pref
-                                (htail_in z hzt).1))).elim
-                        · exact htail_noS z hzt (hQp_S z (List.mem_of_mem_tail hz2))
-                    have hL_out : ∀ z ∈ L.support, z ∉ D.support := by
-                      intro z hz
-                      rw [Walk.support_append, List.mem_append] at hz
-                      rcases hz with hzk | hzt
-                      · rw [Walk.support_append, List.mem_append] at hzk
-                        rcases hzk with hz1 | hz2
-                        · exact hKout z hz1
-                        · exact hS_disj_D z (hQp_S z (List.mem_of_mem_tail hz2))
-                      · have hm := List.mem_of_mem_tail hzt
-                        rw [Walk.support_reverse, List.mem_reverse] at hm
-                        exact htail_out z hm
-                    have h1 := dv_forward_gap_ge hD hDmax (fun hEq ↦ hne (hidxA_inj hEq))
-                      hu_i ((hidxA_eq istar).symm ▸ hau_st).symm L hL_path hL_out
-                    have h2' := dv_forward_gap_ge hD hDmax (fun hEq ↦ hne (hidxA_inj hEq.symm))
-                      ((hidxA_eq istar).symm ▸ hau_st) hu_i.symm L.reverse hL_path.reverse
-                      (fun z hz ↦ hL_out z (by rwa [Walk.support_reverse, List.mem_reverse] at hz))
-                    rw [Walk.length_append, Walk.length_append, Walk.length_reverse] at h1
-                    rw [Walk.length_reverse, Walk.length_append, Walk.length_append,
-                      Walk.length_reverse] at h2'
-                    omega
-                  have hstrong2 := card_add_card_le_sub_of_hit_ge_two hd2 h2d4 Hset ∅ {idxA istar}
-                    hH_ne (Or.inr (Finset.singleton_nonempty _)) hHH (by simp)
-                    (fun h hh q' hq' ↦ by
-                      rw [Finset.mem_singleton] at hq'; subst hq'; exact hHZ_st h hh)
-                    (by simp) (by simp) (by simp) (by simp) (by simp)
-                    (fun q' hq' hq3 ↦ by
-                      rw [Finset.mem_singleton] at hq' hq3
-                      have : (3 : ZMod D.length) = 0 := by
-                        have := hq3.trans hq'.symm
-                        exact add_left_cancel (this.trans (add_zero _).symm)
-                      exact h3_ne0 this)
-                  rw [Finset.card_empty, Finset.card_singleton] at hstrong2
-                  omega
+              exact false_of_case2b_empty_istar hD hDmax hq htq hd2 h2d4 h3_ne0 hvS hS_disj_D
+                (fun i ↦ (hDset_mem _).mp (Finset.mem_sdiff.mp (ha_WD i)).1)
+                hP_path hr_supp (fun i z hz hzD ↦ hP_meet_D i z hz ((hDset_mem z).mpr hzD))
+                (fun h ↦ hP_disj h) hidxA_eq hidxA_inj rfl rfl (Finset.filter_subset _ Iv) rfl
+                (Finset.sdiff_eq_empty_iff_subset.mp hN'_empty) hH2 hH_card
+                (by have : J.card = 0 := by rw [← hZ'_card, hZ'_0]
+                    change Iv.card = Ihit.card; omega)
+                (by change Iv.card < Sv.card; omega) hSv_le_Iv hv_deg_tot hHH hS_path hex_hit_leg
   -- Step 3: Consequences of `Q = ∅`!
   have hWD_nbr_sub : ∀ w ∈ WD \ R, ∀ y : V, B.Adj w y → y ∈ Dset ∨ y ∈ Rout := by
     intro w hw y hwy

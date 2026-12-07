@@ -36,7 +36,7 @@ variable {V : Type u}
 
 /-- Lexicographic induction hypothesis for Li–Ning (2021) Theorem 1.1:
 minimizing `(k, |V|, |E \ {xy}|, |V|^3 - ∑ w, deg(w)^2)`. -/
-def LiNingIH.{v} (k n e s : ℕ) : Prop :=
+abbrev LiNingIH.{v} (k n e s : ℕ) : Prop :=
   ∀ {W : Type v} [Fintype W] [DecidableEq W] (H : SimpleGraph W) [DecidableRel H.Adj]
     (a b : W), a ≠ b → ∀ (k' : ℕ),
     H.IsVertexConnected 2 →

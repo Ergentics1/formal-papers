@@ -10,6 +10,7 @@ import Mathlib.Combinatorics.SimpleGraph.Walk.Operations
 import Mathlib.Data.Finset.Sort
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Ring
+import PaperLib.Combinatorics.ExtremalGraphTheory.CycleDominationHeavy
 import PaperLib.Combinatorics.ExtremalGraphTheory.CycleGap
 
 /-!
@@ -378,6 +379,319 @@ theorem exists_cycle_suborder_of_no_adj_heavy {B : SimpleGraph V}
         exact ⟨Q, hQp, by omega⟩
       · obtain ⟨Q, hQp, hQl⟩ := hbuild r2 r1 (Ne.symm hEq)
         exact ⟨Q.reverse, hQp.reverse, by rw [Walk.length_reverse]; omega⟩
+
+/-- **Large-`M` `(q + 1)`-cycle-suborder**: given a longest cycle `D` of length `t ≥ q + 2`
+(`4 ≤ q`) in a finite simple graph `B` and a threshold-`q` Menger matching `(P, R)` with empty
+reachable exterior (`Q = ∅`), if `q + 2 ≤ 2 * |M|` where `M = U_D ∪ {a i}`, then `B` admits a
+`(q + 1)`-cycle-suborder on `m = |M|` vertices of degree `≤ q`. -/
+theorem exists_cycle_suborder_of_two_mul_M_ge {B : SimpleGraph V}
+    [Fintype V] [DecidableEq V] [DecidableRel B.Adj]
+    {v₀ : V} {D : B.Walk v₀ v₀} (hD : D.IsCycle)
+    (hDmax : ∀ (w : V) (c : B.Walk w w), c.IsCycle → c.length ≤ D.length)
+    {q : ℕ} (hq : 4 ≤ q) (hqt : q + 2 ≤ D.length)
+    {k : ℕ} (a b : Fin k → V) (P : ∀ i : Fin k, B.Walk (a i) (b i))
+    {R : Finset V} {r : Fin k → V}
+    (hb_deg : ∀ i : Fin k, B.degree (b i) ≤ q)
+    (hP_path : ∀ i : Fin k, (P i).IsPath)
+    (hP_disj : Pairwise fun i j : Fin k ↦ (P i).support.Disjoint (P j).support)
+    (hR_not_UD : ∀ x ∈ R, x ∉ (Finset.univ.filter fun v : V ↦ B.degree v ≤ q) ∩ D.support.toFinset)
+    (ha_WD : ∀ i : Fin k, a i ∈ D.support.toFinset \
+      ((Finset.univ.filter fun v : V ↦ B.degree v ≤ q) ∩ D.support.toFinset))
+    (hr_supp : ∀ i : Fin k, r i ∈ (P i).support)
+    (hr_inj : Function.Injective r)
+    (hR_eq_img : R = Finset.univ.image r)
+    (hP_meet_D : ∀ i : Fin k, ∀ z ∈ (P i).support, z ∈ D.support.toFinset → z = a i)
+    (hWD_nbr_sub : ∀ w ∈ (D.support.toFinset \
+      ((Finset.univ.filter fun v : V ↦ B.degree v ≤ q) ∩ D.support.toFinset)) \ R,
+      ∀ y : V, B.Adj w y → y ∈ D.support.toFinset ∨
+        y ∈ R \ (D.support.toFinset \
+          ((Finset.univ.filter fun v : V ↦ B.degree v ≤ q) ∩ D.support.toFinset)))
+    (har_adj : ∀ i : Fin k, r i ∈ R \ (D.support.toFinset \
+      ((Finset.univ.filter fun v : V ↦ B.degree v ≤ q) ∩ D.support.toFinset)) →
+      B.Adj (a i) (r i))
+    (h2M : q + 2 ≤ 2 * (((Finset.univ.filter fun v : V ↦ B.degree v ≤ q) ∩
+      D.support.toFinset).card + k)) :
+    ∃ (m : ℕ) (hm : 2 ≤ m) (φ : Fin m ↪ V) (p : Fin m → Fin m → ℕ),
+      q + 2 ≤ 2 * m ∧
+      (∀ i : Fin m, B.degree (φ i) ≤ q) ∧
+      (∀ i : Fin m, q ≤ p i ⟨(i.val + 1) % m, Nat.mod_lt _ (by omega)⟩) ∧
+      (∀ i j : Fin m, i ≠ j → (q + 1) - 3 ≤ 2 * p i j) ∧
+      (∀ i j : Fin m, ∃ Q : B.Walk (φ i) (φ j), Q.IsPath ∧ p i j ≤ Q.length) := by
+  classical
+  have : NeZero D.length := ⟨by omega⟩
+  let UD : Finset V := (Finset.univ.filter fun v : V ↦ B.degree v ≤ q) ∩ D.support.toFinset
+  let M : Finset (ZMod D.length) := Finset.univ.filter fun p ↦
+    B.degree (dv D hD p) ≤ q ∨ ∃ i : Fin k, a i = dv D hD p
+  have ha_inj : Function.Injective a := fun i j hEq ↦ by
+    by_contra hne
+    have hmem : a i ∈ (P j).support := by rw [hEq]; exact (P j).start_mem_support
+    exact List.disjoint_left.mp (hP_disj hne) (P i).start_mem_support hmem
+  have hM_img : M.image (dv D hD) = UD ∪ Finset.univ.image a := by
+    ext v
+    simp only [Finset.mem_image, Finset.mem_union, Finset.mem_univ, true_and, M, UD,
+      Finset.mem_filter, Finset.mem_inter, List.mem_toFinset]
+    constructor
+    · rintro ⟨p, hdeg | ⟨i, hi⟩, rfl⟩
+      · exact Or.inl ⟨hdeg, dv_mem_support hD p⟩
+      · exact Or.inr ⟨i, hi⟩
+    · rintro (⟨hdeg, hvD⟩ | ⟨i, rfl⟩)
+      · obtain ⟨p, rfl⟩ := exists_dv_eq hD hvD
+        exact ⟨p, Or.inl hdeg, rfl⟩
+      · have haD : a i ∈ D.support := List.mem_toFinset.mp (Finset.mem_sdiff.mp (ha_WD i)).1
+        obtain ⟨p, hp⟩ := exists_dv_eq hD haD
+        exact ⟨p, Or.inr ⟨i, hp.symm⟩, hp⟩
+  have hUD_disj_a : Disjoint UD (Finset.univ.image a) := by
+    rw [Finset.disjoint_left]
+    intro v hvUD hvA
+    obtain ⟨i, _, rfl⟩ := Finset.mem_image.mp hvA
+    exact (Finset.mem_sdiff.mp (ha_WD i)).2 hvUD
+  have hM_card : M.card = UD.card + k := by
+    have h1 := Finset.card_image_of_injective M (dv_injective hD)
+    rw [hM_img, Finset.card_union_of_disjoint hUD_disj_a,
+      Finset.card_image_of_injective _ ha_inj, Finset.card_fin] at h1
+    exact h1.symm
+  have h2M' : q + 2 ≤ 2 * (UD.card + k) := h2M
+  have hM_ge2 : 2 ≤ M.card := by omega
+  let Mfin : Finset (Fin D.length) := M.image fun p ↦ ⟨p.val, ZMod.val_lt p⟩
+  have hMfin_card : Mfin.card = M.card :=
+    Finset.card_image_of_injective M fun _ _ h ↦ ZMod.val_injective D.length (congrArg Fin.val h)
+  let ms : List (Fin D.length) := Mfin.sort (· ≤ ·)
+  let m := ms.length
+  have hm_eq : m = M.card := by rw [show m = ms.length from rfl, Finset.length_sort, hMfin_card]
+  have hm2 : 2 ≤ m := by omega
+  have h2m : q + 2 ≤ 2 * m := by omega
+  let idxM : Fin m → ZMod D.length := fun r ↦ ((ms[r.val]).val : ZMod D.length)
+  have hms_sorted : ms.Pairwise (· < ·) :=
+    ((Finset.pairwise_sort Mfin (· ≤ ·)).and (Finset.sort_nodup Mfin (· ≤ ·))).imp
+      fun h ↦ lt_of_le_of_ne h.1 h.2
+  have hms_mem : ∀ x : Fin D.length, x ∈ ms ↔ x ∈ Mfin := fun _ ↦ Finset.mem_sort _
+  have hidxM_mem : ∀ i : Fin m, idxM i ∈ M := fun i ↦ by
+    have hm := (hms_mem (ms[i.val])).mp (List.getElem_mem i.isLt)
+    rcases Finset.mem_image.mp hm with ⟨p, hpM, hpeq⟩
+    have hval : (ms[i.val]).val = p.val := congrArg Fin.val hpeq.symm
+    have : idxM i = p := by dsimp only [idxM]; rw [hval, ZMod.natCast_zmod_val]
+    exact this ▸ hpM
+  have hidxM_inj : Function.Injective idxM := by
+    intro r1 r2 hEq
+    have hv1 : (idxM r1).val = (ms[r1.val]).val := ZMod.val_natCast_of_lt (ms[r1.val]).isLt
+    have hv2 : (idxM r2).val = (ms[r2.val]).val := ZMod.val_natCast_of_lt (ms[r2.val]).isLt
+    have hveq : (ms[r1.val]).val = (ms[r2.val]).val :=
+      hv1.symm.trans ((congrArg ZMod.val hEq).trans hv2)
+    have hstrict : StrictMono (fun r : Fin m ↦ (ms[r.val]).val) := fun a b hab ↦
+      List.pairwise_iff_getElem.mp hms_sorted a.val b.val a.isLt b.isLt hab
+    exact hstrict.injective hveq
+  have hP_meet_D' : ∀ i : Fin k, ∀ z ∈ (P i).support, z ∈ D.support → z = a i :=
+    fun i z hz hzD ↦ hP_meet_D i z hz (List.mem_toFinset.mpr hzD)
+  let φ_fn : Fin m → V := fun i ↦
+    if h : B.degree (dv D hD (idxM i)) ≤ q then dv D hD (idxM i)
+    else b ((Finset.mem_filter.mp (hidxM_mem i)).2.resolve_left h).choose
+  have hφ_deg : ∀ i : Fin m, B.degree (φ_fn i) ≤ q := fun i ↦ by
+    by_cases h : B.degree (dv D hD (idxM i)) ≤ q
+    · have hEq : φ_fn i = dv D hD (idxM i) := dite_eq_left h
+      rw [hEq]; exact h
+    · have hEq : φ_fn i = b ((Finset.mem_filter.mp (hidxM_mem i)).2.resolve_left h).choose :=
+        dite_eq_right h
+      rw [hEq]; exact hb_deg _
+  let leg : ∀ i : Fin m, B.Walk (dv D hD (idxM i)) (φ_fn i) := fun i ↦
+    if h : B.degree (dv D hD (idxM i)) ≤ q then
+      Walk.nil.copy rfl (by dsimp only [φ_fn]; rw [dite_eq_left h])
+    else
+      (P ((Finset.mem_filter.mp (hidxM_mem i)).2.resolve_left h).choose).copy
+        ((Finset.mem_filter.mp (hidxM_mem i)).2.resolve_left h).choose_spec
+        (by dsimp only [φ_fn]; rw [dite_eq_right h])
+  have hleg_path : ∀ i : Fin m, (leg i).IsPath := fun i ↦ by
+    dsimp only [leg]
+    split_ifs with h
+    · rw [Walk.isPath_def, Walk.support_copy]; exact Walk.IsPath.nil.support_nodup
+    · rw [Walk.isPath_def, Walk.support_copy]; exact (hP_path _).support_nodup
+  have hleg_meet_D : ∀ (i : Fin m) (z : V), z ∈ (leg i).support → z ∈ D.support →
+      z = dv D hD (idxM i) := fun i z hz hzD ↦ by
+    dsimp only [leg] at hz
+    split_ifs at hz with h
+    · rw [Walk.support_copy, Walk.support_nil, List.mem_singleton] at hz; exact hz
+    · rw [Walk.support_copy] at hz
+      exact (hP_meet_D' _ z hz hzD).trans
+        ((Finset.mem_filter.mp (hidxM_mem i)).2.resolve_left h).choose_spec
+  have hleg_disj : Pairwise fun r1 r2 : Fin m ↦ (leg r1).support.Disjoint (leg r2).support := by
+    intro r1 r2 hne
+    rw [List.disjoint_left]
+    intro z hz1 hz2
+    dsimp only [leg] at hz1 hz2
+    split_ifs at hz1 with h1 <;> split_ifs at hz2 with h2
+    · rw [Walk.support_copy, Walk.support_nil, List.mem_singleton] at hz1 hz2
+      exact hne (hidxM_inj (dv_injective hD (hz1.symm.trans hz2)))
+    · rw [Walk.support_copy, Walk.support_nil, List.mem_singleton] at hz1
+      rw [Walk.support_copy] at hz2
+      have hza := hP_meet_D' _ z hz2 (hz1 ▸ dv_mem_support hD _)
+      have hEq : dv D hD (idxM r1) = dv D hD (idxM r2) :=
+        hz1.symm.trans (hza.trans
+          ((Finset.mem_filter.mp (hidxM_mem r2)).2.resolve_left h2).choose_spec)
+      exact hne (hidxM_inj (dv_injective hD hEq))
+    · rw [Walk.support_copy] at hz1
+      rw [Walk.support_copy, Walk.support_nil, List.mem_singleton] at hz2
+      have hza := hP_meet_D' _ z hz1 (hz2 ▸ dv_mem_support hD _)
+      have hEq : dv D hD (idxM r1) = dv D hD (idxM r2) :=
+        ((Finset.mem_filter.mp (hidxM_mem r1)).2.resolve_left h1).choose_spec.symm.trans
+          (hza.symm.trans hz2)
+      exact hne (hidxM_inj (dv_injective hD hEq))
+    · rw [Walk.support_copy] at hz1 hz2
+      let j1 := ((Finset.mem_filter.mp (hidxM_mem r1)).2.resolve_left h1).choose
+      let j2 := ((Finset.mem_filter.mp (hidxM_mem r2)).2.resolve_left h2).choose
+      have hjne : j1 ≠ j2 := fun hEq ↦ by
+        have h1s := ((Finset.mem_filter.mp (hidxM_mem r1)).2.resolve_left h1).choose_spec
+        have h2s := ((Finset.mem_filter.mp (hidxM_mem r2)).2.resolve_left h2).choose_spec
+        exact hne (hidxM_inj (dv_injective hD (h1s.symm.trans ((congrArg a hEq).trans h2s))))
+      exact List.disjoint_left.mp (hP_disj hjne) hz1 hz2
+  have hleg_not_r : ∀ (i : Fin m) (l : Fin k), a l ≠ dv D hD (idxM i) → r l ∉ (leg i).support := by
+    intro i l hne hmem
+    dsimp only [leg] at hmem
+    split_ifs at hmem with h
+    · rw [Walk.support_copy, Walk.support_nil, List.mem_singleton] at hmem
+      have hrlD : r l ∈ D.support := hmem ▸ dv_mem_support hD _
+      exact hne ((hP_meet_D' l (r l) (hr_supp l) hrlD).symm.trans hmem)
+    · rw [Walk.support_copy] at hmem
+      let j := ((Finset.mem_filter.mp (hidxM_mem i)).2.resolve_left h).choose
+      have hjs : a j = dv D hD (idxM i) :=
+        ((Finset.mem_filter.mp (hidxM_mem i)).2.resolve_left h).choose_spec
+      have hlj : l ≠ j := fun hEq ↦ hne (by rw [hEq, hjs])
+      exact List.disjoint_left.mp (hP_disj hlj) (hr_supp l) hmem
+  have hφ_inj : Function.Injective φ_fn := fun r1 r2 hEq ↦ by
+    by_contra hne
+    have hmem2 : φ_fn r1 ∈ (leg r2).support := by rw [hEq]; exact (leg r2).end_mem_support
+    exact List.disjoint_left.mp (hleg_disj hne) (leg r1).end_mem_support hmem2
+  let φ : Fin m ↪ V := ⟨φ_fn, hφ_inj⟩
+  have hsub_sum : ∀ (x y : ZMod D.length), x ≠ y → (y - x).val + (x - y).val = D.length := by
+    intro x y hxy
+    have hne : y - x ≠ 0 := sub_ne_zero.mpr hxy.symm
+    have hpos : 0 < (y - x).val := Nat.pos_of_ne_zero fun h0 ↦ hne (by
+      rw [← ZMod.natCast_zmod_val (y - x), h0]; simp)
+    have hlt := ZMod.val_lt (y - x)
+    have hneg : x - y = -(y - x) := by ring
+    rw [hneg, ZMod.neg_val, ite_eq_right hne]; omega
+  let p : Fin m → Fin m → ℕ := fun r1 r2 ↦
+    if r1 = r2 then 0
+    else if r2.val = (r1.val + 1) % m ∨ r1.val = (r2.val + 1) % m then q
+    else max (idxM r2 - idxM r1).val (idxM r1 - idxM r2).val
+  have hbuild_consec : ∀ i : Fin m,
+      let j : Fin m := ⟨(i.val + 1) % m, Nat.mod_lt _ (by omega)⟩
+      ∃ Q : B.Walk (φ i) (φ j), Q.IsPath ∧ q ≤ Q.length := by
+    intro i j
+    have hij : i ≠ j := fun hEq ↦ by
+      have hv : i.val = (i.val + 1) % m := congrArg Fin.val hEq
+      by_cases hl : i.val + 1 < m
+      · rw [Nat.mod_eq_of_lt hl] at hv; omega
+      · have : i.val + 1 = m := by omega
+        rw [this, Nat.mod_self] at hv; omega
+    have hidx_ne : idxM i ≠ idxM j := fun h ↦ hij (hidxM_inj h)
+    have harc_empty : ∀ c : ℕ, 0 < c → c < (idxM j - idxM i).val →
+        dv D hD (idxM i + (c : ZMod D.length)) ∉
+          ((Finset.univ.filter fun v : V ↦ B.degree v ≤ q) ∩ D.support.toFinset) ∧
+        ∀ l : Fin k, a l ≠ dv D hD (idxM i + (c : ZMod D.length)) := by
+      intro c hc_pos hc_lt
+      have hnotM := zmod_sorted_gap_not_mem_sub M hM_ge2 i c hc_pos hc_lt
+      change idxM i + (c : ZMod D.length) ∉ M at hnotM
+      refine ⟨fun hUD ↦ hnotM (Finset.mem_filter.mpr ⟨Finset.mem_univ _, Or.inl
+        (Finset.mem_filter.mp (Finset.mem_inter.mp hUD).1).2⟩), fun l hl ↦
+        hnotM (Finset.mem_filter.mpr ⟨Finset.mem_univ _, Or.inr ⟨l, hl⟩⟩)⟩
+    obtain ⟨Q0, hQ0_p, hQ0_l, hQ0_s⟩ := exists_isPath_length_ge_of_empty_M_arc hD hDmax hq hqt
+      hR_not_UD ha_WD hP_disj hr_supp hr_inj hR_eq_img hP_meet_D hWD_nbr_sub har_adj hidx_ne
+      harc_empty
+    let Q1 : B.Walk (φ i) (dv D hD (idxM j)) := (leg i).reverse.append Q0
+    have hQ1_p : Q1.IsPath := walk_append_isPath_sub (hleg_path i).reverse hQ0_p fun z hz1 hz2 ↦ by
+      rw [Walk.support_reverse, List.mem_reverse] at hz1
+      rcases hQ0_s z hz2 with hzD | ⟨l, rfl, hli, _⟩
+      · exact hleg_meet_D i z hz1 hzD
+      · exact (hleg_not_r i l hli hz1).elim
+    let Q : B.Walk (φ i) (φ j) := Q1.append (leg j)
+    have hQ_p : Q.IsPath := walk_append_isPath_sub hQ1_p (hleg_path j) fun z hz1 hz2 ↦ by
+      rw [Walk.support_append, List.mem_append] at hz1
+      rcases hz1 with hzl | hzq
+      · rw [Walk.support_reverse, List.mem_reverse] at hzl
+        exact (List.disjoint_left.mp (hleg_disj hij) hzl hz2).elim
+      · rcases hQ0_s z (List.mem_of_mem_tail hzq) with hzD | ⟨l, rfl, _, hlj⟩
+        · exact hleg_meet_D j z hz2 hzD
+        · exact (hleg_not_r j l hlj hz2).elim
+    refine ⟨Q, hQ_p, ?_⟩
+    dsimp only [Q, Q1]
+    rw [Walk.length_append, Walk.length_append]; omega
+  refine ⟨m, hm2, φ, p, h2m, hφ_deg, ?_, ?_, ?_⟩
+  · intro i
+    let j : Fin m := ⟨(i.val + 1) % m, Nat.mod_lt _ (by omega)⟩
+    have hij : i ≠ j := fun hEq ↦ by
+      have hv : i.val = (i.val + 1) % m := congrArg Fin.val hEq
+      by_cases hl : i.val + 1 < m
+      · rw [Nat.mod_eq_of_lt hl] at hv; omega
+      · have : i.val + 1 = m := by omega
+        rw [this, Nat.mod_self] at hv; omega
+    dsimp only [p]
+    rw [ite_eq_right hij, ite_eq_left (Or.inl rfl)]
+  · intro r1 r2 hne
+    dsimp only [p]
+    rw [ite_eq_right hne]
+    split_ifs
+    · omega
+    · have hsum := hsub_sum (idxM r1) (idxM r2) (fun h ↦ hne (hidxM_inj h)); omega
+  · intro r1 r2
+    by_cases hEq : r1 = r2
+    · subst hEq
+      exact ⟨.nil, Walk.IsPath.nil, by simp [p]⟩
+    · dsimp only [p]
+      rw [ite_eq_right hEq]
+      by_cases hcon : r2.val = (r1.val + 1) % m ∨ r1.val = (r2.val + 1) % m
+      · rw [ite_eq_left hcon]
+        rcases hcon with h12 | h21
+        · obtain ⟨Q, hQp, hQl⟩ := hbuild_consec r1
+          have hr2 : (⟨(r1.val + 1) % m, Nat.mod_lt _ (by omega)⟩ : Fin m) = r2 :=
+            Fin.ext h12.symm
+          exact ⟨Q.copy rfl (by rw [hr2]),
+            by rw [Walk.isPath_def, Walk.support_copy]; exact hQp.support_nodup,
+            by rw [Walk.length_copy]; exact hQl⟩
+        · obtain ⟨Q, hQp, hQl⟩ := hbuild_consec r2
+          have hr1 : (⟨(r2.val + 1) % m, Nat.mod_lt _ (by omega)⟩ : Fin m) = r1 :=
+            Fin.ext h21.symm
+          exact ⟨(Q.copy rfl (by rw [hr1])).reverse,
+            by rw [Walk.isPath_def, Walk.support_reverse, List.nodup_reverse, Walk.support_copy]
+               exact hQp.support_nodup,
+            by rw [Walk.length_reverse, Walk.length_copy]; exact hQl⟩
+      · rw [ite_eq_right hcon]
+        have hbuild : ∀ (a1 a2 : Fin m), a1 ≠ a2 →
+            ∃ Q : B.Walk (φ a1) (φ a2), Q.IsPath ∧ (idxM a2 - idxM a1).val ≤ Q.length := by
+          intro a1 a2 ha12
+          obtain ⟨arc, harc_p, harc_l, harc_s⟩ :=
+            dv_arc_path hD (idxM a1) (idxM a2 - idxM a1).val (ZMod.val_lt _)
+          have hend : idxM a1 + ((idxM a2 - idxM a1).val : ZMod D.length) = idxM a2 := by
+            rw [ZMod.natCast_zmod_val, add_sub_cancel]
+          let arc' : B.Walk (dv D hD (idxM a1)) (dv D hD (idxM a2)) :=
+            arc.copy rfl (congrArg (dv D hD) hend)
+          have harc'_p : arc'.IsPath := by
+            rw [Walk.isPath_def, Walk.support_copy]; exact harc_p.support_nodup
+          have harc'_l : arc'.length = (idxM a2 - idxM a1).val := by
+            rw [Walk.length_copy, harc_l]
+          have harc'_inD : ∀ z ∈ arc'.support, z ∈ D.support := fun z hz ↦ by
+            change z ∈ (arc.copy _ _).support at hz
+            rw [Walk.support_copy] at hz
+            obtain ⟨s, _, rfl⟩ := harc_s z hz
+            exact dv_mem_support hD _
+          let Q1 : B.Walk (φ a1) (dv D hD (idxM a2)) := (leg a1).reverse.append arc'
+          have hQ1_p : Q1.IsPath := walk_append_isPath_sub (hleg_path a1).reverse harc'_p
+            fun z hz1 hz2 ↦ by
+              rw [Walk.support_reverse, List.mem_reverse] at hz1
+              exact hleg_meet_D a1 z hz1 (harc'_inD z hz2)
+          let Q : B.Walk (φ a1) (φ a2) := Q1.append (leg a2)
+          have hQ_p : Q.IsPath := walk_append_isPath_sub hQ1_p (hleg_path a2) fun z hz1 hz2 ↦ by
+            rw [Walk.support_append, List.mem_append] at hz1
+            rcases hz1 with hzl | hza
+            · rw [Walk.support_reverse, List.mem_reverse] at hzl
+              exact (List.disjoint_left.mp (hleg_disj ha12) hzl hz2).elim
+            · exact hleg_meet_D a2 z hz2 (harc'_inD z (List.mem_of_mem_tail hza))
+          refine ⟨Q, hQ_p, ?_⟩
+          dsimp only [Q, Q1]
+          rw [Walk.length_append, Walk.length_append, harc'_l]; omega
+        by_cases hle : (idxM r1 - idxM r2).val ≤ (idxM r2 - idxM r1).val
+        · obtain ⟨Q, hQp, hQl⟩ := hbuild r1 r2 hEq
+          exact ⟨Q, hQp, by omega⟩
+        · obtain ⟨Q, hQp, hQl⟩ := hbuild r2 r1 (Ne.symm hEq)
+          exact ⟨Q.reverse, hQp.reverse, by rw [Walk.length_reverse]; omega⟩
 
 /-- **Branch-gluing lower bound**: gluing external branch paths `T v : v → τ v` from a maximal
 `2`-connected block `VB ⊆ G - c` onto a `(q + 1)`-cycle-suborder on vertices of degree `≤ q` in

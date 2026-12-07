@@ -1,20 +1,12 @@
 module
 
-public import Mathlib.Combinatorics.SimpleGraph.Finite
-public import Mathlib.Combinatorics.SimpleGraph.Paths
 public import Mathlib.Data.ZMod.Basic
-public import TauCeti.Combinatorics.SimpleGraph.Connectivity.VertexConnectivity
 
-import Mathlib.Combinatorics.SimpleGraph.Walk.Operations
+import Mathlib.Algebra.BigOperators.Ring.Finset
 import Mathlib.Data.Finset.Sort
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Ring
-import TauCeti.Combinatorics.SimpleGraph.Connectivity.Menger
-import PaperLib.Combinatorics.ExtremalGraphTheory.BlockBranch
-import PaperLib.Combinatorics.ExtremalGraphTheory.CycleBridge
-import PaperLib.Combinatorics.ExtremalGraphTheory.CycleDominationBridge
 import PaperLib.Combinatorics.ExtremalGraphTheory.CycleGap
-import PaperLib.Combinatorics.ExtremalGraphTheory.CycleGluing
 
 /-!
 # Threshold Menger Matching and Empty Reachable Exterior (`Q = ∅`)
@@ -35,20 +27,10 @@ This module generalizes `CycleBridge.exists_menger_matching_and_empty_Q` from de
 
 public section
 
-open Finset SimpleGraph
+open Finset
 
 namespace PaperLib.SimpleGraph
 
-variable {V : Type*} {B : SimpleGraph V}
-
-private lemma mem_support_map_induce_menger {s : Set V}
-    {u v : s} {p : (B.induce s).Walk u v} {z : V}
-    (hz : z ∈ (p.map (Embedding.induce s).toHom).support) :
-    ∃ w : s, w ∈ p.support ∧ w.1 = z := by
-  have h : (p.map (Embedding.induce s).toHom).support =
-      p.support.map (Embedding.induce s).toHom := Walk.support_map _ p
-  rw [h, List.mem_map] at hz
-  exact hz
 
 /-! ### 1. Cyclic `ZMod t` spacing inequality with a `(d + 2)`-spaced hit set `H` -/
 
@@ -62,7 +44,7 @@ section ZModHitSpacing
 - `N, Z` satisfy the 6 standard spacing exclusions (`+1` in `N`, `±1, ±2` between `N, Z`, `+3`
   in `Z`).
 Then `2 * (N.card + Z.card + H.card) ≤ t - 2 * d`. -/
-theorem card_add_card_add_hit_le_sub_two_mul {t d : ℕ} [NeZero t]
+private theorem card_add_card_add_hit_core {t d : ℕ} [NeZero t]
     (hd : 1 ≤ d) (htd : 2 * d + 4 ≤ t) (H N Z : Finset (ZMod t))
     (hH_ne : H.Nonempty)
     (hHH : ∀ h1 ∈ H, ∀ h2 ∈ H, h1 ≠ h2 → d + 2 ≤ (h2 - h1).val)
@@ -72,7 +54,10 @@ theorem card_add_card_add_hit_le_sub_two_mul {t d : ℕ} [NeZero t]
     (hNZ1 : ∀ p ∈ N, p + 1 ∉ Z) (hNZ2 : ∀ p ∈ N, p + 2 ∉ Z)
     (hZN1 : ∀ q ∈ Z, q + 1 ∉ N) (hZN2 : ∀ q ∈ Z, q + 2 ∉ N)
     (hZZ3 : ∀ q ∈ Z, q + 3 ∉ Z) :
-    2 * (N.card + Z.card + H.card) ≤ t - 2 * d := by
+    2 * (N.card + Z.card + H.card) ≤ t - 2 * d ∧
+    H.card * (d + 2) ≤ t ∧
+    (2 ≤ d → (N.Nonempty ∨ Z.Nonempty) →
+      2 * (N.card + Z.card) + 2 * d + 4 * H.card - 2 ≤ t) := by
   classical
   -- Helper: on any cyclic arc `(h1, h2)` of length `L = (h2 - h1).val` (or full circle `L = t`
   -- when `H = {h1}`), shifting elements with `0 < (x - h1).val < L` into `ℕ` gives the range bound.
@@ -190,7 +175,7 @@ theorem card_add_card_add_hit_le_sub_two_mul {t d : ℕ} [NeZero t]
           simpa [hshift_eq] using this
         exact hZZ3 q hq (hq'eq ▸ hq'))
     rw [hN_card, hZ_card] at hrange
-    omega
+    exact ⟨by omega, by rw [hH1]; omega, fun _ _ ↦ by omega⟩
   -- Case 2: `2 ≤ H.card`. Sort `H` cyclically around `ZMod t` and sum the arc bounds.
   · have hH_ge2 : 2 ≤ H.card := by
       have := hH_ne.card_pos; omega
@@ -369,8 +354,12 @@ theorem card_add_card_add_hit_le_sub_two_mul {t d : ℕ} [NeZero t]
         · rw [dite_eq_right hlt]
           have hxlt := ZMod.val_lt x
           omega
-    -- On each arc `r`, `2 * ((N_arc r).card + (Z_arc r).card) + 2 ≤ L r - d`.
-    have harc_bound : ∀ r : Fin m, 2 * ((N_arc r).card + (Z_arc r).card) + 2 ≤ L r - d := by
+    -- On each arc `r`, `2 * ((N_arc r).card + (Z_arc r).card) + 2 + d ≤ L r`, and if
+    -- `N_arc r` or `Z_arc r` is nonempty, `2 * ((N_arc r).card + (Z_arc r).card) + 2*d + 2 ≤ L r`.
+    have harc_bound : ∀ r : Fin m,
+        2 * ((N_arc r).card + (Z_arc r).card) + 2 + d ≤ L r ∧
+        ((N_arc r).Nonempty ∨ (Z_arc r).Nonempty →
+          2 * ((N_arc r).card + (Z_arc r).card) + 2 * d + 2 ≤ L r) := by
       intro r
       have hLr_lt : L r < t := ZMod.val_lt _
       have hLr_ge := hL_ge r
@@ -404,7 +393,7 @@ theorem card_add_card_add_hit_le_sub_two_mul {t d : ℕ} [NeZero t]
           have h2 := (hHZ (idxH (nxt r)) (hidxH_mem (nxt r)) q hqZ).2
           rw [hdist_r q hq_lt] at h2
           omega
-        rw [hNe, hZe]; simp; omega
+        refine ⟨by rw [hNe, hZe]; simp; omega, fun hne ↦ by rw [hNe, hZe] at hne; simp at hne⟩
       · let Nnat : Finset ℕ := (N_arc r).image fun p ↦ (p - idxH r).val
         let Znat : Finset ℕ := (Z_arc r).image fun q ↦ (q - idxH r).val
         have hN_card : Nnat.card = (N_arc r).card :=
@@ -500,36 +489,121 @@ theorem card_add_card_add_hit_le_sub_two_mul {t d : ℕ} [NeZero t]
               simpa [hshift_eq] using this
             exact hZZ3 q (Finset.mem_filter.mp hq).1 (hq'eq ▸ (Finset.mem_filter.mp hq').1))
         rw [hN_card, hZ_card] at hrange
-        omega
+        exact ⟨by omega, fun _ ↦ by omega⟩
     -- Sum `harc_bound` over `r : Fin m`: since `N ⊆ ⋃ N_arc r` and `Z ⊆ ⋃ Z_arc r`,
     -- `N.card ≤ ∑ (N_arc r).card` and `Z.card ≤ ∑ (Z_arc r).card`.
-    have hN_le_sum : N.card ≤ ∑ r : Fin m, (N_arc r).card := by
-      have hsub : N ⊆ Finset.univ.biUnion N_arc := by
-        intro p hp
-        have hp_notH : p ∉ H := fun hpH ↦ by
-          have := (hHN p hpH p hp).1; simp at this
-        obtain ⟨r, hr1, hr2⟩ := hex_arc p hp_notH
-        exact Finset.mem_biUnion.mpr ⟨r, Finset.mem_univ _, Finset.mem_filter.mpr ⟨hp, hr1, hr2⟩⟩
-      exact (Finset.card_le_card hsub).trans Finset.card_biUnion_le
-    have hZ_le_sum : Z.card ≤ ∑ r : Fin m, (Z_arc r).card := by
-      have hsub : Z ⊆ Finset.univ.biUnion Z_arc := by
-        intro q hq
-        have hq_notH : q ∉ H := fun hqH ↦ by
-          have := (hHZ q hqH q hq).1; simp at this
-        obtain ⟨r, hr1, hr2⟩ := hex_arc q hq_notH
-        exact Finset.mem_biUnion.mpr ⟨r, Finset.mem_univ _, Finset.mem_filter.mpr ⟨hq, hr1, hr2⟩⟩
-      exact (Finset.card_le_card hsub).trans Finset.card_biUnion_le
+    have hN_sub_biUnion : N ⊆ Finset.univ.biUnion N_arc := by
+      intro p hp
+      have hp_notH : p ∉ H := fun hpH ↦ by
+        have := (hHN p hpH p hp).1; simp at this
+      obtain ⟨r, hr1, hr2⟩ := hex_arc p hp_notH
+      exact Finset.mem_biUnion.mpr ⟨r, Finset.mem_univ _, Finset.mem_filter.mpr ⟨hp, hr1, hr2⟩⟩
+    have hZ_sub_biUnion : Z ⊆ Finset.univ.biUnion Z_arc := by
+      intro q hq
+      have hq_notH : q ∉ H := fun hqH ↦ by
+        have := (hHZ q hqH q hq).1; simp at this
+      obtain ⟨r, hr1, hr2⟩ := hex_arc q hq_notH
+      exact Finset.mem_biUnion.mpr ⟨r, Finset.mem_univ _, Finset.mem_filter.mpr ⟨hq, hr1, hr2⟩⟩
+    have hN_le_sum : N.card ≤ ∑ r : Fin m, (N_arc r).card :=
+      (Finset.card_le_card hN_sub_biUnion).trans Finset.card_biUnion_le
+    have hZ_le_sum : Z.card ≤ ∑ r : Fin m, (Z_arc r).card :=
+      (Finset.card_le_card hZ_sub_biUnion).trans Finset.card_biUnion_le
     have hsum_le : ∑ r : Fin m, (2 * ((N_arc r).card + (Z_arc r).card) + 2 + d) ≤
-        ∑ r : Fin m, L r := by
-      refine Finset.sum_le_sum fun r _ ↦ ?_
-      have h1 := harc_bound r
-      have h2 := hL_ge r
-      omega
+        ∑ r : Fin m, L r := Finset.sum_le_sum fun r _ ↦ (harc_bound r).1
     rw [hL_sum] at hsum_le
     simp only [Finset.sum_add_distrib, Finset.sum_const, Finset.card_univ, Fintype.card_fin,
       smul_eq_mul, ← Finset.mul_sum] at hsum_le
     have hmd : 2 * d ≤ m * d := Nat.mul_le_mul_right d hm2
+    have hhit_pack : H.card * (d + 2) ≤ t := by
+      have hsum_d : ∑ _r : Fin m, (d + 2) ≤ ∑ r : Fin m, L r :=
+        Finset.sum_le_sum fun r _ ↦ hL_ge r
+      rw [hL_sum] at hsum_d
+      simp only [Finset.sum_const, Finset.card_univ, Fintype.card_fin, smul_eq_mul] at hsum_d
+      have : H.card = m := hhs_len.symm
+      rw [this]; exact hsum_d
+    refine ⟨by omega, hhit_pack, fun hd2 hNZ_ne ↦ ?_⟩
+    -- Pick an arc `r₀` containing an element of `N ∪ Z`.
+    have hex_r0 : ∃ r0 : Fin m, (N_arc r0).Nonempty ∨ (Z_arc r0).Nonempty := by
+      rcases hNZ_ne with ⟨p, hp⟩ | ⟨q, hq⟩
+      · rcases Finset.mem_biUnion.mp (hN_sub_biUnion hp) with ⟨r0, _, hr0⟩
+        exact ⟨r0, Or.inl ⟨p, hr0⟩⟩
+      · rcases Finset.mem_biUnion.mp (hZ_sub_biUnion hq) with ⟨r0, _, hr0⟩
+        exact ⟨r0, Or.inr ⟨q, hr0⟩⟩
+    obtain ⟨r0, hr0_ne⟩ := hex_r0
+    have hsum_strong :
+        (2 * ((N_arc r0).card + (Z_arc r0).card) + 2 * d + 2) +
+        ∑ r ∈ Finset.univ.erase r0, (2 * ((N_arc r).card + (Z_arc r).card) + 4) ≤
+        L r0 + ∑ r ∈ Finset.univ.erase r0, L r := by
+      refine add_le_add ((harc_bound r0).2 hr0_ne) (Finset.sum_le_sum fun r _ ↦ ?_)
+      have h1 := (harc_bound r).1
+      omega
+    have hL_split : L r0 + ∑ r ∈ Finset.univ.erase r0, L r = t := by
+      rw [Finset.add_sum_erase _ _ (Finset.mem_univ r0), hL_sum]
+    rw [hL_split] at hsum_strong
+    have hN_split : (N_arc r0).card + ∑ r ∈ Finset.univ.erase r0, (N_arc r).card =
+        ∑ r : Fin m, (N_arc r).card :=
+      Finset.add_sum_erase Finset.univ (fun r : Fin m ↦ (N_arc r).card) (Finset.mem_univ r0)
+    have hZ_split : (Z_arc r0).card + ∑ r ∈ Finset.univ.erase r0, (Z_arc r).card =
+        ∑ r : Fin m, (Z_arc r).card :=
+      Finset.add_sum_erase Finset.univ (fun r : Fin m ↦ (Z_arc r).card) (Finset.mem_univ r0)
+    have herase_card : (Finset.univ.erase r0).card = m - 1 := by
+      rw [Finset.card_erase_of_mem (Finset.mem_univ r0), Finset.card_univ, Fintype.card_fin]
+    simp only [Finset.sum_add_distrib, Finset.sum_const, smul_eq_mul, ← Finset.mul_sum,
+      herase_card] at hsum_strong
     omega
+
+/-- **Cyclic arc-partitioning spacing bound**: let `t ≥ 4`, `d ≥ 1`, `2 * d + 4 ≤ t`, and let
+`H, N, Z ⊆ ZMod t` with `H.Nonempty` satisfy:
+- distinct elements of `H` have cyclic distance `≥ d + 2`,
+- every `p ∈ N` and `h ∈ H` have cyclic distance `≥ d + 2`,
+- every `q ∈ Z` and `h ∈ H` have cyclic distance `≥ d + 3`, and
+- `N, Z` satisfy the 6 standard spacing exclusions (`+1` in `N`, `±1, ±2` between `N, Z`, `+3`
+  in `Z`).
+Then `2 * (N.card + Z.card + H.card) ≤ t - 2 * d`. -/
+theorem card_add_card_add_hit_le_sub_two_mul {t d : ℕ} [NeZero t]
+    (hd : 1 ≤ d) (htd : 2 * d + 4 ≤ t) (H N Z : Finset (ZMod t))
+    (hH_ne : H.Nonempty)
+    (hHH : ∀ h1 ∈ H, ∀ h2 ∈ H, h1 ≠ h2 → d + 2 ≤ (h2 - h1).val)
+    (hHN : ∀ h ∈ H, ∀ p ∈ N, d + 2 ≤ (p - h).val ∧ d + 2 ≤ (h - p).val)
+    (hHZ : ∀ h ∈ H, ∀ q ∈ Z, d + 3 ≤ (q - h).val ∧ d + 3 ≤ (h - q).val)
+    (hNN : ∀ p ∈ N, p + 1 ∉ N)
+    (hNZ1 : ∀ p ∈ N, p + 1 ∉ Z) (hNZ2 : ∀ p ∈ N, p + 2 ∉ Z)
+    (hZN1 : ∀ q ∈ Z, q + 1 ∉ N) (hZN2 : ∀ q ∈ Z, q + 2 ∉ N)
+    (hZZ3 : ∀ q ∈ Z, q + 3 ∉ Z) :
+    2 * (N.card + Z.card + H.card) ≤ t - 2 * d :=
+  (card_add_card_add_hit_core hd htd H N Z hH_ne hHH hHN hHZ hNN hNZ1 hNZ2 hZN1 hZN2 hZZ3).1
+
+/-- **Hit-set packing bound**: under the hypotheses of `card_add_card_add_hit_le_sub_two_mul`,
+`H.card * (d + 2) ≤ t`. -/
+theorem card_hit_mul_le_of_spacing {t d : ℕ} [NeZero t]
+    (hd : 1 ≤ d) (htd : 2 * d + 4 ≤ t) (H N Z : Finset (ZMod t))
+    (hH_ne : H.Nonempty)
+    (hHH : ∀ h1 ∈ H, ∀ h2 ∈ H, h1 ≠ h2 → d + 2 ≤ (h2 - h1).val)
+    (hHN : ∀ h ∈ H, ∀ p ∈ N, d + 2 ≤ (p - h).val ∧ d + 2 ≤ (h - p).val)
+    (hHZ : ∀ h ∈ H, ∀ q ∈ Z, d + 3 ≤ (q - h).val ∧ d + 3 ≤ (h - q).val)
+    (hNN : ∀ p ∈ N, p + 1 ∉ N)
+    (hNZ1 : ∀ p ∈ N, p + 1 ∉ Z) (hNZ2 : ∀ p ∈ N, p + 2 ∉ Z)
+    (hZN1 : ∀ q ∈ Z, q + 1 ∉ N) (hZN2 : ∀ q ∈ Z, q + 2 ∉ N)
+    (hZZ3 : ∀ q ∈ Z, q + 3 ∉ Z) :
+    H.card * (d + 2) ≤ t :=
+  (card_add_card_add_hit_core hd htd H N Z hH_ne hHH hHN hHZ hNN hNZ1 hNZ2 hZN1 hZN2 hZZ3).2.1
+
+/-- **Sharpened nonempty-interior cyclic spacing bound**: when `2 ≤ d` and `N ∪ Z` is nonempty,
+at least one cyclic arc between consecutive elements of `H` absorbs `2 * d + 2` slots, yielding
+`2 * (N.card + Z.card) + 2 * d + 4 * H.card - 2 ≤ t`. -/
+theorem card_add_card_le_sub_of_hit_ge_two {t d : ℕ} [NeZero t]
+    (hd : 2 ≤ d) (htd : 2 * d + 4 ≤ t) (H N Z : Finset (ZMod t))
+    (hH_ne : H.Nonempty) (hNZ_ne : N.Nonempty ∨ Z.Nonempty)
+    (hHH : ∀ h1 ∈ H, ∀ h2 ∈ H, h1 ≠ h2 → d + 2 ≤ (h2 - h1).val)
+    (hHN : ∀ h ∈ H, ∀ p ∈ N, d + 2 ≤ (p - h).val ∧ d + 2 ≤ (h - p).val)
+    (hHZ : ∀ h ∈ H, ∀ q ∈ Z, d + 3 ≤ (q - h).val ∧ d + 3 ≤ (h - q).val)
+    (hNN : ∀ p ∈ N, p + 1 ∉ N)
+    (hNZ1 : ∀ p ∈ N, p + 1 ∉ Z) (hNZ2 : ∀ p ∈ N, p + 2 ∉ Z)
+    (hZN1 : ∀ q ∈ Z, q + 1 ∉ N) (hZN2 : ∀ q ∈ Z, q + 2 ∉ N)
+    (hZZ3 : ∀ q ∈ Z, q + 3 ∉ Z) :
+    2 * (N.card + Z.card) + 2 * d + 4 * H.card - 2 ≤ t :=
+  (card_add_card_add_hit_core (by omega) htd H N Z hH_ne hHH hHN hHZ hNN hNZ1 hNZ2 hZN1 hZN2
+    hZZ3).2.2 hd hNZ_ne
 
 end ZModHitSpacing
 
